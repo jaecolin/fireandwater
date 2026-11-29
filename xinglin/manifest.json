@@ -1,0 +1,18 @@
+{
+  "name": "水火既濟：杏林問診",
+  "short_name": "杏林問診",
+  "description": "跟著師父望聞問切、辨證開方。林佑彥醫師製作的中醫看診遊戲。",
+  "id": "/xinglin",
+  "start_url": "https://yylin.tw/xinglin",
+  "scope": "https://yylin.tw/xinglin",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "background_color": "#070a16",
+  "theme_color": "#070a16",
+  "lang": "zh-Hant",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
