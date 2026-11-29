@@ -18,8 +18,17 @@
 <meta property="og:image:height" content="525">
 <meta property="og:locale" content="zh_TW">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" type="image/png" href="https://yylin.tw/images/yylin.tw/favicon.png">
-<link rel="apple-touch-icon" href="https://yylin.thothcdn.com/images/yylin.tw/upload_file/e19069d3-0b05-41fd-9280-0763bcdfbcde.png">
+<!-- 加到主畫面（2026-11-29 佑彥：主畫面圖示原本是網站 favicon，另外設計遊戲用的）：圖示是 tools/make-icon.py 做的「杏」字，
+     本機用 素材/圖示/ 的檔；線上由載入頁的 XL 換成 CDN 上同一份（片頭 intro.html 也有同樣這幾行）。iOS 加到主畫面後全螢幕開啟，Android 依 manifest 全螢幕 -->
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="杏林問診">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="icon" type="image/png" href="素材/圖示/icon-64.png" id="ic-fav">
+<link rel="apple-touch-icon" href="素材/圖示/icon-180.png" id="ic-apple">
+<link rel="manifest" href="素材/圖示/manifest.json" id="ic-man">
+<script>(function () { var x = window.XL; if (!x || !x.game) return; var b = x.game[0].replace(/xinglin\.html$/, '');
+    [['ic-fav', 'icon-64.png'], ['ic-apple', 'icon-180.png'], ['ic-man', 'manifest.json']].forEach(function (a) { var l = document.getElementById(a[0]); if (l) l.href = b + a[1]; }); })();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700&display=swap" rel="stylesheet">
@@ -14724,7 +14733,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         const fm = FAME[outcome] || 0;
         const perks = [addSkill(sk)];
         S.fame += fm;
-        const pay = payOf(V.c, outcome);
+        const pay = V.free ? 0 : payOf(V.c, outcome);         // 初診前說好不收診金的（病人帶事件來 poor）
         S.money += pay;
         const parts = [`醫術 +${sk}`];
         if (fm) parts.push(`聲望 ${fm > 0 ? '+' : '−'}${Math.abs(fm)}`);
@@ -16533,8 +16542,67 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         pop.style.top = (r.bottom + 6 + pop.offsetHeight > innerHeight ? r.top - pop.offsetHeight - 6 : r.bottom + 6) + 'px';
         e.stopPropagation();
     }, true);
+    /* 病人帶事件來（2026-11-29 第一期打磨；文字 Claude 起草，佑彥玩的時候再挑）：第二章起，外感初診開始前偶爾多一件事要先處理。
+       一位病人最多一件，一章最多兩件，機率 PEV_P；業餘（藥童）不會遇到。
+       poor 付不出診金：先看病 → 這一位不收診金（V.free）。heavy 家屬要下重藥：答應 → 本來會痊癒的只到好轉（V.heavy，shSubmit）。
+       rich 權貴要我不記病歷：收下 → 金錢 +8、心神 −3。三件都不影響辨證開方本身 */
+    const PEV_P = 0.25, PEV_MAX = 2;
+    const PEV = {
+        poor: {
+            when: (v) => v.c.img === '3247410f-91ee-4a52-b562-2f239da71268.png',
+            text: (v) => `${v.c.name}把幾枚銅錢攤在桌上，低著頭說只有這些，問能不能先看病，診金往後再補。`,
+            opts: [
+                { name: '先看病', sub: '這一位的診金不收了', hint: '不收診金。信任 +8，修為 +1', fx: (v) => { v.free = true; addTrust(8); return addPeace(1); },
+                  log: '我把銅錢推了回去：「病先看，錢的事不急。」他愣了一下，眼眶有點紅。' },
+                { name: '照規矩', sub: '能給多少算多少，照樣記帳', hint: '診金照算。信任 −6', fx: () => { addTrust(-6); },
+                  log: '我收下那幾枚銅錢，照規矩記了帳。他沒說什麼，只是坐得更拘謹了。' }]
+        },
+        heavy: {
+            when: (v) => (v.c.lv || 1) >= 3,          // 病情重一點的，家人才會急
+            text: (v) => `陪${v.c.name}來的家人一進門就拉住我：「大夫，藥下重一點，越快好越好，我們家等不起。」`,
+            opts: [
+                { name: '照證開方', sub: '說明藥要對證，不是越重越好', hint: '費神。心神 −3，修為 +1', fx: () => { addSpirit(-3); return addPeace(1); },
+                  log: '我請他坐下，慢慢說明：藥要對證，下得太重，傷的是病人。他半信半疑，總算點了頭。' },
+                { name: '答應他', sub: '藥量開重一些，讓他安心', hint: '信任 +6。藥下得太重，好也好不全', fx: (v) => { v.heavy = true; addTrust(6); },
+                  log: '我答應了。他鬆了一口氣，連聲道謝。我心裡卻有點不安。' }]
+        },
+        rich: {
+            when: (v) => v.c.img === 'f21ec345-fe48-44bd-ba09-d2064ba919b1.png',
+            text: (v) => `${v.c.name}的管家把一錠銀子擱在桌上：「我家主人的病，請大夫別對外人提起，方子也別記在簿子上。」`,
+            opts: [
+                { name: '收下', sub: '銀子收下，病歷簿上不寫名字', hint: '金錢 +8，心神 −3', fx: () => { S.money += 8; addSpirit(-3); },
+                  log: '我收下銀子，在簿子上只記了「某翁」。夜裡翻到那一頁，總覺得少了什麼。' },
+                { name: '婉拒', sub: '醫案照記，不往外說', hint: '修為 +1，他的信任 −4', fx: () => { addTrust(-4); return addPeace(1); },
+                  log: '我把銀子推回去：「醫案是給後來的人看的，不會拿去說嘴。」管家臉色一沉，終究沒有再提。' }]
+        }
+    };
+    function pevRoll() {
+        if (S.ch < 1 || V.tutor || isAmateur() || V.round !== 1 || V.pev !== undefined) return '';
+        V.pev = '';
+        const n = (S.flags.pevN = S.flags.pevN || {});
+        if ((n[S.ch] || 0) >= PEV_MAX || Math.random() >= PEV_P) return '';
+        const ok = Object.keys(PEV).filter(k => PEV[k].when(V));
+        if (!ok.length) return '';
+        n[S.ch] = (n[S.ch] || 0) + 1;
+        return (V.pev = ok[Math.floor(Math.random() * ok.length)]);
+    }
+    function pevScene(id, done) {
+        const e = PEV[id], text = e.text(V);
+        panel(`<h3>看診之前 <span>${V.c.name}</span></h3><div class="see small" style="margin-bottom:8px">${V.c.intro}</div><div class="see">${text}</div>
+            <div class="octs">${e.opts.map((o, i) => `<button class="octw" data-d="${i}"><span class="oct"><b>${o.name}</b></span><span class="sub"><b>${o.sub}</b><br>${o.hint}</span></button>`).join('')}</div>`);
+        speak(narr(text));
+        $$('#panel [data-d]').forEach(b => b.onclick = () => {
+            const o = e.opts[+b.dataset.d];
+            const pk = o.fx(V); hud();
+            S.dilLog.push(`${V.c.name}的事（${o.name}）`);
+            done([narr(o.log)].concat(pk ? [narr(pk)] : []));
+        });
+    }
     function shStart() {
-        hub([narr(V.c.intro)].concat(tips(V.c.tip || '外感初起，先問寒熱，再問有汗無汗，最後憑脈。問得多不如問得準。')));
+        const go = (pre) => hub((pre || []).concat([narr(V.c.intro)], tips(V.c.tip || '外感初起，先問寒熱，再問有汗無汗，最後憑脈。問得多不如問得準。')));
+        const ev = pevRoll();
+        if (ev) return pevScene(ev, go);
+        go();
     }
     function shAsk() {
         const left = maxAsk() - V.asked.length;
@@ -16783,6 +16851,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         const fk0 = V.c.pattern + '+' + k.cls;
         if (FATAL[fk0] && S.ch >= 1 && !isAmateur() && !V.tutor) { res.r = 'worse'; res.t = FATAL[fk0].t; res.fatal = fk0; }
         else if (o.r === 'cured' && !k.full) { res.r = 'better'; res.t = '方向是對的，症狀減了幾分，卻沒有全退。配伍不全，藥力未到。'; }
+        else if (o.r === 'cured' && V.heavy && V.round === 1) { res.r = 'better'; res.t = '方子是對的，只是答應了家人，藥量下得太重。病退了大半，人卻虛了一圈，還得再調養。'; }
         else if (o.r === 'cured' && V.round === 1 && !V.tutor && Math.random() < fateP()) { res.r = 'better'; res.fate = true; res.t = '方證相應，症狀減了大半，卻還有些纏綿未解。' + (herbQNow() < 2 ? '藥材的成色，或許也有關係。' : ''); }
         V.lastRx = pick ? { pick: pickF, fam: pickFam } : clone(rx);
         const fk = pick ? fkeyOf(pickF) : (SH.FORMULAS[k.cls] ? k.cls : '');      // 開出去的是哪一首成方（要有方後注才有加減與叮嚀）
