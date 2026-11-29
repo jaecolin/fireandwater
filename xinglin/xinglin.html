@@ -27,8 +27,8 @@
 <link rel="icon" type="image/png" href="素材/圖示/icon-64.png" id="ic-fav">
 <link rel="apple-touch-icon" href="素材/圖示/icon-180.png" id="ic-apple">
 <link rel="manifest" href="素材/圖示/manifest.json" id="ic-man">
-<script>(function () { var x = window.XL; if (!x || !x.game) return; var b = x.game[0].replace(/xinglin\.html$/, '');
-    [['ic-fav', 'icon-64.png'], ['ic-apple', 'icon-180.png'], ['ic-man', 'manifest.json']].forEach(function (a) { var l = document.getElementById(a[0]); if (l) l.href = b + a[1]; }); })();</script>
+<script>(function () { var x = window.XL; if (!x || !x.game) return; var b = x.game[0].replace(/xinglin\.html$/, ''), r = (x.game[1] || x.game[0]).replace(/xinglin\.html$/, '');      // manifest 走 raw.githubusercontent（cdn.jsdelivr.net 對它回 403）
+    [['ic-fav', b + 'icon-64.png'], ['ic-apple', b + 'icon-180.png'], ['ic-man', r + 'manifest.json']].forEach(function (a) { var l = document.getElementById(a[0]); if (l) l.href = a[1]; }); })();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700&display=swap" rel="stylesheet">
