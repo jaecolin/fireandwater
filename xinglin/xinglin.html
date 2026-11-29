@@ -13901,6 +13901,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
     const fresh = () => ({ energy: 70, peace: 0, money: 20, jiji: 0, bal: '', over: 0, poor: 0, epi: [], gives: 0,
                            day: 1, ch: 0, chDay: 1, arr: {}, spirit: 70, skill: 0, fame: 0, study: 0, studyNext: 0, queue: [], news: [], metEye: false, learn: {}, bk: {}, needLearn: '', dil: [], echo: [], flags: {}, dilLog: [], lifeNews: [],
                            debt: 0, debtDays: 0, hqBoost: 0, owned: {}, today: {}, duBuys: 0, nightN: {}, nightLast: 0, nightLog: [], gong: {}, meri: [], xue: [],       // nightN、nightLast、nightLog：夜裡的事每章幾次、上一次是哪一天、遇過哪些（2026-11-24）。2026-11-22 上街：欠杜掌櫃的藥錢、欠了幾天、上等藥材還有幾天、書肆買來的書、今天早上做的事
+                           goalDone: {}, chTeach: 0,       // 每章心願（2026-11-29）
                            app: { on: false, exp: 0, done: false } });       // app：學徒（第四章起）
     const S = Object.assign({ diff: 'easy', hero: 'm' }, fresh());       // hero：主角 m 男、f 女（舊存檔沒有這一欄就當男）
     const P = {};               // 病歷簿：每位病人一筆，跨門診日保存
@@ -15257,7 +15258,8 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
     const HERB_PRICE0 = 8, REGULAR_AT = 3;
     const herbPrice = () => (S.flags.duRegular ? 6 : HERB_PRICE0);
     /* 今晚要付的生計（和 dayEnd 的算法一樣）。上街花錢會讓今晚付不出來時，說明裡先提醒（2026-11-22 自動試玩發現業餘、入門常在茶樓、書肆把錢花光） */
-    const livingCost = () => (LIVING[S.ch] || 0) + (S.app.on && !S.app.done ? 1 : 0) + (S.flags.duSupply ? HQ_COST[herbQ()] : 0);
+    /* 2026-11-29 第一期打磨：業餘難度每天生計少 1（試玩常見業餘錢剩個位數） */
+    const livingCost = () => Math.max(0,(LIVING[S.ch] || 0) - (isAmateur() && S.ch ? 1 : 0)) + (S.app.on && !S.app.done ? 1 : 0) + (S.flags.duSupply ? HQ_COST[herbQ()] : 0);
     const HERB_PRICE = 8, BOOK_PRICE = 12, IDLE_PRICE = 3, TEA_PRICE = 2, DEBT_MAX = 24, BOOST_DAYS = 3;
     const DEBT_WARN = [narr('一早，杜掌櫃的夥計送藥來，順手遞上一張帳單。'),
         { who: DU, text: '帳先記著，不急。不過做藥材生意的，月底也得跟山裡的藥農結帳。' },
@@ -15602,7 +15604,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
                     return;
                 }
                 V.xueTaught = cur; V.xueOk = good.includes(cur);
-                if (V.xueOk) { addTrust(4); addSpirit(1); hud(); return next([narr(`臨走前，我教他找${x.n}：${x.pos}他照著按了幾下，點點頭記住了。（信任 +4　心神 +1）`)]); }
+                if (V.xueOk) { addTrust(4); addSpirit(1); S.chTeach = (S.chTeach || 0) + 1; hud(); return next([narr(`臨走前，我教他找${x.n}：${x.pos}他照著按了幾下，點點頭記住了。（信任 +4　心神 +1）`)]); }
                 next([narr(`臨走前，我教他找${x.n}。他記下了，只是這一穴和他眼前的病不太相干。`)]);
             };
         };
@@ -16050,7 +16052,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         if (bal) { notes.push(`<span class="${bal.cls}">${bal.text}</span>`); perks.push(bal.perk); }
         if (cost) teachSoon('living');
         if (bal) teachSoon('jiji');
-        addEnergy(8 + (meri('spst') ? 3 : 0)); addSpirit(5);         // 夜裡歇息；meri spst：通脾・胃，精力多回 3
+        addEnergy(9 + (meri('spst') ? 3 : 0)); addSpirit(6);         // 夜裡歇息；meri spst：通脾・胃，精力多回 3。2026-11-29 第一期打磨：精力 8→9、心神 5→6（試玩常見心神見底）
         S.study = S.studyNext; S.studyNext = 0;
         if (S.hqBoost > 0) S.hqBoost--;                                   // 藥行買的上等藥材，一天用掉一天
         S.debtDays = S.debt > 0 ? (S.debtDays || 0) + 1 : 0;              // 欠杜掌櫃的帳，欠了幾天
@@ -16077,8 +16079,21 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
     const truthOf = (p) => (p.kind === 'sh' ? `${SH.PATTERNS[p.c.pattern].name}（${SH.PATTERNS[p.c.pattern].alias}）` : `${p.c.disease}（${p.c.modern}）`);
     const outOf = (p) => (p.status === 'closed' ? p.outcome + (p.died ? '，已過世' : '') : (p.status === 'lost' ? (p.newsBack ? `沒有回診，後來聽說${R_NAME[p.newsR] || '結果不明'}` : '沒有回診，結果不明') : (p.status === 'longterm' ? '長期調理，往後還會再來' : '尚在治療中')));
     const caseRow = (p) => `<tr><td>${p.c.name}</td><td>${truthOf(p)}<br><span class="${GOOD4.includes(outOf(p)) ? 'up' : 'down'}">${outOf(p)}</span>　<span class="dim">共看了 ${p.visits} 次</span></td></tr>`;
+    /* 每一章的心願（2026-11-29 第一期打磨，佑彥同意 RPG 規劃後先做）：章首告訴玩家這一章在追什麼，章末結算。
+       看的是這一章新上門的病人（firstCh）。達成：心神 +5、聲望 +2、修為 +1；沒達成不扣分，只交代一句。文字是 Claude 起草，等佑彥看 */
+    const CH_GOAL = [
+        { t: '讓師父點頭：這一章至少治好兩位病人。', ok: (g) => g.good >= g.need(2) },
+        { t: '把招牌立起來：這一章治好大部分的病人，而且沒有一位病人失聯。', ok: (g) => g.good >= g.need(3) && !g.lost },
+        { t: '不負盛名：這一章治好大部分的病人，沒有一位因我而死。', ok: (g) => g.good >= g.need(3) && !g.died },
+        { t: '把醫術傳下去：這一章治好大部分的病人，並教兩位病人回家自己按穴（夜裡在經絡學過穴，看完診才教得了）。', ok: (g) => g.good >= g.need(3) && g.teach >= 2 },
+        { t: '善始善終：這一章至少治好兩位病人，沒有一位因我而死。', ok: (g) => g.good >= g.need(2) && !g.died }
+    ];
+    function goalTally() {
+        const L = Object.values(P).filter(p => p.firstCh === S.ch);
+        return { good: L.filter(p => GOOD3.includes(p.outcome)).length, lost: L.filter(p => p.outcome === '沒有回診' && !p.malDied).length, died: L.filter(p => p.malDied).length, teach: S.chTeach || 0, need: (k) => Math.min(k, Math.max(1, L.length - 1)) };      // 每章病人少的難度（入門、業餘一章三位），要求跟著降：最多容許一位沒治好
+    }
     function startChapter() {
-        S.chDay = 1;
+        S.chDay = 1; S.chTeach = 0;
         S.arr = planChapter(S.ch);
         Object.values(P).filter(p => p.status === 'longterm' && p.lifeCh <= S.ch).forEach(p => { p.status = 'waiting'; p.due = S.day; });     // 長期病人這一章回來了
         if (S.ch >= 3 && !S.app.on) {            // 傳承章起，身邊多了一個學徒：他是早年某位病人家的孩子，沒治好的那一位優先
@@ -16100,15 +16115,20 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
             S.echoNote.push({ t, seen: !!sc });
         });
         S.echo = S.echo.filter(e => e.ch > S.ch);
-        story(`第${CN[S.ch + 1]}章　${chOf().name}`, CHAPTERS[S.ch].heart ? '心結　' + CHAPTERS[S.ch].heart : '', linesOf(CHAPTERS[S.ch].lines).concat(scenes), dayStart, CHAPTERS[S.ch].bg);
+        const goal = CH_GOAL[S.ch] ? [narr('這一章的心願　' + CH_GOAL[S.ch].t)] : [];
+        story(`第${CN[S.ch + 1]}章　${chOf().name}`, CHAPTERS[S.ch].heart ? '心結　' + CHAPTERS[S.ch].heart : '', linesOf(CHAPTERS[S.ch].lines).concat(scenes, goal), dayStart, CHAPTERS[S.ch].bg);
     }
     function chapterEnd() {
         V = null; hud();
         const list = Object.values(P).filter(p => p.firstCh === S.ch || p.lastCh === S.ch).sort((a, b) => a.firstDay - b.firstDay);      // 長期病人這一章回來看過，也列進來
         const last = S.ch === CHAPTERS.length - 1;
         teachSoon('chapter');
+        const G = CH_GOAL[S.ch], gt = goalTally(), gok = G && G.ok(gt);
+        S.goalDone = S.goalDone || {};
+        if (G && !(S.ch in S.goalDone)) { S.goalDone[S.ch] = !!gok; if (gok) { addSpirit(5); S.fame += 2; addPeace(1); } }
+        const goalHTML = G ? `<div class="small" style="margin-top:8px">心願　${G.t}<br>治好 ${gt.good} 位${S.ch === 1 ? `，失聯 ${gt.lost} 位` : ''}${S.ch === 2 || S.ch === 4 ? `，因我而死 ${gt.died} 位` : ''}${S.ch === 3 ? `，教穴 ${gt.teach} 位` : ''}　${S.goalDone[S.ch] ? '<b class="up">了了這個心願（心神 +5　聲望 +2　修為 +1）</b>' : '<span class="down">心願未了</span>'}</div>` : '';
         panel(`<h3>第${CN[S.ch + 1]}章　${chOf().name}　終 <span>這一章看了 <span class="px">${list.length}</span> 位病人</span></h3>
-            ${list.length ? `<table class="rec small">${list.map(caseRow).join('')}</table>` : '<div class="dim">這一章沒有病人上門。</div>'}
+            ${list.length ? `<table class="rec small">${list.map(caseRow).join('')}</table>` : '<div class="dim">這一章沒有病人上門。</div>'}${goalHTML}
             <div class="small hint" style="margin-top:8px">醫術 ${S.skill}　修為 ${S.peace}（${tierOf()}）　聲望 ${S.fame}　金錢 ${S.money}　既濟 ${S.jiji} 天${last ? '' : '<br>歲月流轉，精力與心神各回復 15。'}</div>
             <div class="foot"><button class="btn go px" id="next">${last ? '回顧這一生' : '歲月流轉'}</button></div>`);
         speak(linesOf(CHAPTERS[S.ch].end));
