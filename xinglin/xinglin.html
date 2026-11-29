@@ -5004,6 +5004,10 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
        "other": {
         "r": "none",
         "t": "藥吃了幾帖，汗出惡風如故。"
+       },
+       "daqinglong": {
+        "r": "worse",
+        "t": "大青龍湯發汗太猛，他本來就有汗、脈也弱，一身大汗之後手腳冰冷，身上的肉一跳一跳。"
        }
       },
       "yang": {
@@ -13927,7 +13931,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         memMeta = JSON.stringify(m);
         try { localStorage.setItem(META_KEY, memMeta); } catch (e) { /* 存不了就只留在這一次 */ }
     }
-    const OUT_RANK = ['痊癒', '保住視力', '明顯改善', '好轉', '轉介', '漸盲', '失明', '多跑一趟', '時好時壞', '無效', '惡化', '沒有回診'];
+    const OUT_RANK = ['痊癒', '保住視力', '明顯改善', '好轉', '無常', '轉介', '漸盲', '失明', '多跑一趟', '時好時壞', '無效', '惡化', '沒有回診'];
     /* 記下這位病人最好的一次結果 */
     function metaCase(p) {
         const m = loadMeta(), old = m.cases[p.id], now = p.outcome;
@@ -14500,13 +14504,21 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         if ((S.flags.thanksQ || []).length) return thanksScene(S.flags.thanksQ.shift());
         if (S.flags.redeemNext) return redeem();                               // 公堂之後，第一位治好的病人
         if ((S.flags.deathQ || []).length) return deathCourt(S.flags.deathQ.shift());   // 醫死人：病家告官
+        const wl = (S.flags.wuLater || []).findIndex(x => x.day <= S.day);
+        if (wl >= 0) { const x = S.flags.wuLater.splice(wl, 1)[0]; if (P[x.pid] && !P[x.pid].died) return wuchangScene(x.pid, 'after'); }
+        if ((S.flags.wuQ || []).length) return wuchangScene(S.flags.wuQ.shift(), 'mid');   // 無常：病好轉了，人卻因意外走了
         if ((S.flags.mal || 0) >= MAL_COURT && !S.flags.court) return court();  // 誤治四筆：病家告官
         if ((S.flags.malQ || []).length) return dispute(S.flags.malQ.shift()); // 病家上門理論
         saveGame();
         S.news = [];
         const back = [];
         Object.values(P).filter(p => p.status === 'waiting' && p.due <= S.day).forEach(p => {
-            if (p.lost && p.kind === 'sh' && GRAVE[p.c.pattern] && S.ch >= 1 && !isAmateur() && (p.results || []).slice(-1).some(r => r.r === 'worse')) {
+            const fat = p.kind === 'sh' && (p.results || []).slice(-1).find(r => r.fatal);
+            if (fat) {
+                p.status = 'lost'; p.outcome = '惡化'; p.malDied = true; p.fatal = fat.fatal; metaCase(p); S.flags.mal = (S.flags.mal || 0) + 1;     // 致命的誤治：他沒有撐到回診
+                (S.flags.deathQ = S.flags.deathQ || []).push(p.id);
+            } else if (!p.lost && wuRoll(p, 'mid')) { p.status = 'closed'; p.outcome = '無常'; p.wuchang = 'mid'; metaCase(p); (S.flags.wuQ = S.flags.wuQ || []).push(p.id); }
+            else if (p.lost && p.kind === 'sh' && GRAVE[p.c.pattern] && S.ch >= 1 && !isAmateur() && (p.results || []).slice(-1).some(r => r.r === 'worse')) {
                 p.status = 'lost'; p.outcome = '沒有回診'; p.malDied = true; metaCase(p); S.flags.mal = (S.flags.mal || 0) + 1;      // 危重的病人吃了藥反而更糟、沒有再來：他沒有好起來
                 (S.flags.deathQ = S.flags.deathQ || []).push(p.id);
             } else if (p.lost) { p.status = 'lost'; p.outcome = '沒有回診'; metaCase(p); S.fame -= 2; if (!S.epi.includes('mortal')) addSpirit(-4); S.news.push(`${p.c.name}沒有回診。那帖藥後來怎麼樣了，我不會知道。`); }
@@ -14621,6 +14633,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         /* 道謝（2026-11-22）：外感病人治好了，隔天早上帶著謝禮回來，換上病好版立繪 */
         if (V.kind === 'sh' && GOOD3.includes(outcome) && V.c.thanks) (S.flags.thanksQ = S.flags.thanksQ || []).push(V.id);
         if (GOOD3.includes(outcome) && S.flags.court && !S.flags.redeemed) S.flags.redeemNext = V.id;
+        if ((GOOD3.includes(outcome) || outcome === '好轉') && wuRoll(V, 'after')) (S.flags.wuLater = S.flags.wuLater || []).push({ pid: V.id, day: S.day + 2 + Math.floor(Math.random() * 3) });
         hud();
     }
     /* ================= 音樂與音效 =================
@@ -15029,8 +15042,22 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         huatuo: '她本是少陰虛寒、下利滑脫。我開的藥沒有溫澀固脫，瀉到後來止不住，人就虛脫了。',
         /* 2026-11-29 佑彥：白通湯、通脈四逆湯都是重症 */
         daiyang: '他本是少陰陰盛戴陽，下利不止，陽氣浮到了臉上。我開的藥沒有破陰回陽，拉到後來陽氣脫了，夜裡就沒有再醒來。',
-        geyang: '他本是少陰陰盛格陽，手足厥逆、脈微欲絕。我開的藥沒有通脈回陽，夜裡脈斷了，人就走了。'
+        geyang: '他本是少陰陰盛格陽，手足厥逆、脈微欲絕。我開的藥沒有通脈回陽，夜裡脈斷了，人就走了。',
+        /* 2026-11-29 佑彥：危重症盤點並擴充（Claude 起草） */
+        dajiexiong: '他本是大結胸，水熱結在胸膈。我開的藥沒有把結攻開，他煩躁得一刻也躺不住，夜裡就斷了氣。',
+        fu: '他本是陽明腑實，燥屎結在腸裡。我開的藥沒有通下，熱燒到了神明，他雙眼直視、手在床邊亂摸，喘著喘著就走了。',
+        zhouzao: '他本是汗下之後陽氣暴虛。我開的藥沒有急急回陽，他手腳越來越冷，到後來脈也摸不到，人還在床上亂動，就這樣走了。',
+        fanzao: '他本是汗下之後陰陽兩虛、煩躁不安。我開的藥沒有回陽益陰，他煩躁得一夜沒有闔眼，天快亮時就沒了氣息。',
+        louhan: '他本是發汗太過、汗漏不止。我開的藥沒有止住汗，汗像水一樣流，到了夜裡開始說胡話，脈短得摸不清，就走了。',
+        jingkuang: '他本是被火逼汗、心陽外亡。我開的藥沒有把心陽扶回來，他驚叫了一夜，到天亮時汗出如油，人就走了。',
+        xuanyin: '他本是水飲積在胸脅。我開的藥沒有把水逐出去，水越積越多，他喘得連半坐著都不行，夜裡憋著憋著就斷了氣。',
+        xiajiao: '他本是屢經攻下、下焦滑脫。我開的藥沒有把腸子收住，瀉到後來止不住，人就虛脫了。'
     };
+    /* 危重證的死證條文（條文版編號，已和 shanghan.json 逐字核對）。公堂那一段引出來 */
+    const GRAVE_Q = {"shaoyin":"少陰病，惡寒，身踡而利，手足逆冷者，不治。","jueyin":"傷寒六七日，脈微，手足厥冷，煩躁，灸厥陰，厥不還者，死。","shuifan":"少陰病，六七日，息高者，死。","hanshi":"少陰病，四逆，惡寒而身踡，脈不至，不煩而躁者，死。","huatuo":"少陰病，下利止而頭眩，時時自冒者，死。","daiyang":"少陰病，下利止而頭眩，時時自冒者，死。","geyang":"少陰病，四逆，惡寒而身踡，脈不至，不煩而躁者，死。","dajiexiong":"結胸證悉具，煩躁者亦死。","fu":"傷寒，若吐，若下後，不解，不大便五六日，上至十餘日，日晡所發潮熱，不惡寒，獨語如見鬼狀。若劇者，發則不識人，循衣摸床，惕而不安，微喘直視，脈弦者生，濇者死。微者，但發熱譫語者，大承氣湯主之。若一服利，則止後服。","zhouzao":"少陰病，四逆，惡寒而身踡，脈不至，不煩而躁者，死。","fanzao":"少陰病，脈微細沉，但欲臥，汗出不煩，自欲吐，至五六日，自利，復煩躁不得臥寐者，死。","louhan":"發汗多，若重發汗者，亡其陽，譫語，脈短者死；脈自和者不死。","jingkuang":"發汗多，若重發汗者，亡其陽，譫語，脈短者死；脈自和者不死。","xuanyin":"少陰病，六七日，息高者，死。","xiajiao":"傷寒，六七日不利，便發熱而利，其人汗出不止者，死。有陰無陽故也。"};
+    /* 誤治直接致死（2026-11-29，Claude 起草）：條文明說「下之則死、強發之、除中必死」的誤治，第一帖就致命。
+       第二章起、非業餘、非教學；病人不會回診，隔天報喪、告官（同 deathCourt） */
+    const FATAL = {"shaoyin+mahuang":{"t":"一發汗，冷汗流個不停，手腳冰到膝肘，鼻子滲出血來。","why":"他本是少陰病，陽氣已經很弱。我卻強發他的汗，那一夜他鼻子、嘴角滲出血來，手腳冰冷，天亮前就走了。","q":"少陰病，但厥，無汗，而強發之，必動其血，未知從何道出，或從口鼻，或從目出，是名下厥上竭，為難治。"},"jueyin+chengqi":{"t":"攻下之後瀉了兩回，人一下子虛脫，手腳冰冷。","why":"他本是血虛寒厥，肚子是軟的、脈是虛的。我卻當成裡實給他攻下，瀉了兩回，人就虛脫了。","q":"傷寒五六日，不結胸，腹濡，脈虛復厥者，不可下，此亡血，下之死。"},"louhan+mahuang":{"t":"又發一次汗，汗像水一樣流，夜裡開始說胡話。","why":"他本來就汗漏不止，我又給他發了一次汗。汗像水一樣流，到了夜裡，他開始說胡話，脈短得摸不清，就走了。","q":"發汗多，若重發汗者，亡其陽，譫語，脈短者死；脈自和者不死。"},"yin+huangqin":{"t":"吃了黃芩湯，他反而突然胃口大開，家人還很高興。","why":"他本是太陰虛寒，肚子應該冷、應該吃不下。我給他吃了清熱的黃芩湯，他反而突然能吃了，家人還高興。三天後，人就走了。後來我才知道，那叫除中。","q":"傷寒脈遲，六七日，而反與黃芩湯徹其熱，脈遲為寒，今與黃芩湯，復除其熱，腹中應冷，當不能食，今反能食，此為除中，必死。"},"shaoyin+huangqin":{"t":"吃了黃芩湯，他反而突然胃口大開，家人還很高興。","why":"他本是少陰虛寒，胃氣已經很弱。我給他吃了清熱的黃芩湯，他反而突然能吃了。三天後，人就走了。後來我才知道，那叫除中。","q":"傷寒脈遲，六七日，而反與黃芩湯徹其熱，脈遲為寒，今與黃芩湯，復除其熱，腹中應冷，當不能食，今反能食，此為除中，必死。"}};
     function deathCourt(pid) {
         V = null;
         const p = P[pid], name = p ? p.c.name : '一位病人';
@@ -15043,7 +15070,8 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         story('公堂', `${name}過世，賠銀三十兩，醫館停業一個月`, [
             { text: '天還沒亮，有人一下一下拍著醫館的門。' },
             { text: `${name}的家人站在門外，頭上纏著白布。「人，昨夜走了。」` },
-            { text: GRAVE[p && p.c.pattern] || '我開的藥，沒有把他拉回來。' },
+            { text: (p && p.fatal && FATAL[p.fatal] ? FATAL[p.fatal].why : GRAVE[p && p.c.pattern]) || '我開的藥，沒有把他拉回來。' },
+            ...(p && (p.fatal ? FATAL[p.fatal] : GRAVE_Q[p.c.pattern]) ? [{ text: '那一夜，我翻開師父的書，看見這一條：' + (p.fatal ? FATAL[p.fatal].q : GRAVE_Q[p.c.pattern]) }] : []),
             { text: '三天後，縣衙的差役送來傳票。' },
             { text: `公堂上，縣太爺把我的病歷簿翻到${name}那一頁，問我：這幾帖方子，是怎麼開的？` },
             { text: blamed ? '他又翻到我推說病人不忌口的那幾頁，看了我很久，沒有再問。' : '我一句一句答。答得出來的，都是我錯在哪裡。' },
@@ -15051,6 +15079,41 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
             { text: '那一個月，我每天早上把那一頁病歷再讀一遍。讀到後來，閉上眼也看得見那幾張方子。' },
             { text: '（金錢 −30　聲望 −12　心神 −15　醫術 +2）' }
         ], dayStart, MAL_ART.court || undefined);
+    }
+    /* 無常（2026-11-29，佑彥：增加病已好轉卻因意外過世的劇情；文字是 Claude 起草）。
+       第二章起、教學與長期病人除外；一章最多一次、一局最多三次。mid：還在治療、已經好轉；after：已經治好或好轉結案。
+       不算誤治、不告官。領悟「褪去神格」之後，心神掉得少，修為反而長 */
+    const WU_P = { mid: 0.1, after: 0.06 };
+    const WU_ACC = [["船|渡|艄|漁|撈沙|縴|排","前幾天江上起了大風，他的船在灘頭翻了。人撈上來的時候，已經沒有氣了。"],["窯|鑿井|石匠|泥水|灰","上工的時候，頭頂的土石塌了下來，他沒有來得及跑。"],["馬伕|驛|信差|鏢|驢|轎|腳伕|貨郎","他趕夜路過山口，牲口受了驚，連人帶貨摔下了坡。"],["炭|鍋|油|醬|爐|伙夫|掌勺|窯|香燭","城南那場大火燒了半條街。他回頭去搶鋪子裡的東西，就沒有出來。"]];
+    const WU_ANY = ["城裡起了時疫，來得又急又兇。他沒有撐過第三天。","下雨天在石橋上滑了一跤，頭撞在橋墩上，再也沒有醒來。","回鄉的路上遇上了劫道的強人。","那天夜裡睡下，第二天早上就沒有再起來。家人說他走得很安靜。"];
+    function wuRoll(p, kind) {
+        if (S.ch < 1 || !p || p.tutor || (p.c && p.c.life) || p.died) return false;
+        if (kind === 'mid' && !((p.results || []).slice(-1).some(r => r.r === 'better'))) return false;
+        if (S.flags.wuCh === S.ch || (S.flags.wuN || 0) >= 3) return false;
+        if (Math.random() >= WU_P[kind]) return false;
+        S.flags.wuCh = S.ch; S.flags.wuN = (S.flags.wuN || 0) + 1;
+        return true;
+    }
+    function wuchangScene(pid, kind) {
+        V = null;
+        const p = P[pid], name = p ? p.c.name : '一位病人';
+        if (p) { p.died = true; p.wuchang = p.wuchang || kind; }
+        const who = p ? p.c.type + p.c.name : '';
+        const hit = WU_ACC.find(([r]) => new RegExp(r).test(who));
+        const acc = hit ? hit[1] : WU_ANY[(S.flags.wuN || 1) % WU_ANY.length];
+        const mortal = S.epi.includes('mortal');
+        if (mortal) { addSpirit(-3); addPeace(2); } else addSpirit(-8);
+        S.dilLog.push(`無常（${name}）`);
+        hud();
+        story('無常', name, [
+            { text: `${name}的家人來了一趟醫館。` },
+            { text: acc },
+            { text: kind === 'mid' ? '他的病，原本已經好了大半。上一帖藥，他還留了兩包沒喝完。' : '他的病早就好了。前些天，他還在街上遠遠地跟我打招呼。' },
+            { text: kind === 'mid' ? '家人把那兩包藥放在櫃上，說：「大夫，這不怪你。他走之前還說，這回的藥吃了舒服。」' : '家人說：「大夫，他一直記著你。」' },
+            { text: '那天門診結束，我一個人在藥櫃前坐了很久。' },
+            { text: mortal ? '病是我醫的，命不是。我能做的，是把每一帖藥開對，然後放手。' : '我把他的病歷翻出來，從頭讀到尾，找不到一個錯。可是人，還是走了。' },
+            { text: mortal ? '（心神 −3　修為 +2）' : '（心神 −8）' }
+        ], dayStart);
     }
     function redeem() {
         const p = P[S.flags.redeemNext];
@@ -15215,7 +15278,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         xin: ['neiguan', 'zusanli', 'gongsun'], mafu: ['neiguan', 'quchi', 'zusanli'], zaojing: ['neiguan', 'zusanli'], mao: ['guanyuan', 'qihai'], cen: ['guanyuan', 'qihai'],
         xiang: ['quchi', 'zusanli'], cao: ['houxi', 'zusanli', 'mingmen'], gu: ['zusanli', 'taixi'], zhu: ['fengchi', 'guanyuan', 'taixi'], dian: ['zusanli', 'qihai'],
         zhongsan: ['fengchi', 'zusanli'], wenti: ['taixi', 'guanyuan'], pengcha: ['zusanli', 'guanyuan', 'qihai'], chengnai: ['neiguan', 'laogong'], gaoqiao: ['sanyinjiao', 'zusanli'],
-        yinglou: ['neiguan', 'tanzhong'], gongyuan: ['sanyinjiao', 'zusanli'], chuniang: ['zhaohai', 'lieque'], raotang: ['zhaohai', 'lieque'], tielian: ['zhaohai', 'lieque'], yizu: ['lieque', 'fengchi'],
+        yinglou: ['neiguan', 'tanzhong'], gongyuan: ['sanyinjiao', 'zusanli'], chuniang: ['zhaohai', 'lieque'], raotang: ['zhaohai', 'lieque'], tielian: ['zhaohai', 'lieque'], yizu: ['lieque', 'fengchi'], xing: ['neiguan', 'guanyuan'],
         c1: ['he', 'quchi'], c2: ['taixi', 'yanglao', 'cuanzhu'], c3: [], c4: ['he', 'zusanli'], c5: ['zusanli', 'yuyao', 'cuanzhu'], c6: ['taixi', 'yanglao'],
         c8: [], c9: ['he', 'waiguan', 'zulinqi'], c10: ['taichong', 'fengchi'], c11: ['taixi', 'yanglao', 'jingming'],
         c12: ['jingming', 'cuanzhu', 'sizhukong', 'sibai', 'taiyang', 'laogong', 'fengchi']
@@ -16051,6 +16114,8 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         if (refN) parts.push(`有 ${refN} 位，我交給了別的大夫。`);
         if (lostN) parts.push(`有 ${lostN} 位再也沒有回來，那幾頁病歷只寫到一半。`);
         const diedN = list.filter(p => p.malDied).length;
+        const wuN = list.filter(p => p.wuchang).length;
+        if (wuN) parts.push(wuN > 1 ? `有 ${wuN} 位，病好了，卻沒能走到老。` : '有一位，病好了，卻沒能走到老。醫得了病，醫不了命。');
         if (diedN) parts.push(diedN > 1 ? `有 ${diedN} 位，是在我手上走的。` : '有一位，是在我手上走的。那一頁病歷，我到老都記得。');
         if (promise) parts.push('我曾經答應過一件自己做不到的事。');
         const friend = S.flags.friend || '那位故人';
@@ -16374,6 +16439,8 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
     const FNAME_FIX = { 理中湯: '理中丸' };                           // 遊戲裡理中作湯，《類方》作理中丸
     const jfFind = (name) => { name = FNAME_FIX[name] || name; for (const c of JF.classes) { const f = c.list.find(x => x.n === name); if (f) return { cls: c, f }; } return null; };
     const fkeyOf = (name) => Object.keys(SH.FORMULAS).find(k => SH.FORMULAS[k].name === name || FNAME_FIX[SH.FORMULAS[k].name] === name);
+    /* 一首成方屬於哪一類（回傳那一類類首的代號，例如調胃承氣湯 → chengqi）；不是成方或找不到類的，原樣回傳 */
+    const famOf = (k) => { const f = SH.FORMULAS[k]; const h = f && jfFind(f.name); return (h && fkeyOf(h.cls.head)) || k; };
     const pickMode = () => S.ch >= 1 && !(V && V.tutor) && !isHard() && !isAmateur();        // 專業難度一律一味一味自己配（佑彥 2026-11-17）
     /* 習醫章親手組的十一個方根（佑彥 2026-11-15 決定：十二類各類的類首）。其他成方（例如厥陰的當歸四逆湯）只在類方選方裡出現 */
     const ROOT_KEYS = ['guizhi', 'mahuang', 'gegen', 'xiaochaihu', 'zhichi', 'chengqi', 'banxiaxiexin', 'baihu', 'wuling', 'sini', 'lizhong'];
@@ -16535,7 +16602,9 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         /* 先找組成完全相同的方根（十一方）：君藥也對才算配伍完整 */
         /* 組成相同的方不只一首時（例如桂枝湯與桂枝加芍藥湯，差在芍藥的份量），看君藥放的是誰（2026-11-22） */
         const sames = Object.keys(SH.FORMULAS).filter(k => { const f = [].concat(...Object.values(SH.FORMULAS[k].slots)); return f.length === all.length && f.every(has); });
-        const same = sames.find(k => r.jun[0] === SH.FORMULAS[k].slots.jun[0]) || sames[0];
+        /* 藥味、君藥都一樣，只差份量的（桂枝湯與桂枝加桂湯）：病人該用的那一首在裡面，就算那一首，份量留給醫囑考（2026-11-29 佑彥定乙案：醫囑考「加桂滿五兩」） */
+        const rk = V && V.c && SH.PATTERNS[V.c.pattern] ? SH.PATTERNS[V.c.pattern].formula : '';
+        const same = (sames.includes(rk) && r.jun[0] === SH.FORMULAS[rk].slots.jun[0] ? rk : '') || sames.find(k => r.jun[0] === SH.FORMULAS[k].slots.jun[0]) || sames[0];
         if (same) return { cls: same, full: r.jun[0] === SH.FORMULAS[same].slots.jun[0], why: r.jun[0] === SH.FORMULAS[same].slots.jun[0] ? '' : '藥對了，君藥卻擺錯了位置' };
         const cold = has('shigao') || has('zhimu') || has('dahuang') || has('mangxiao');
         const warm = has('mahuang') || has('guizhi') || has('ganjiang');
@@ -16570,9 +16639,14 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
     function shSubmit() {
         const pick = pickMode();
         const k = pick ? judgePick() : classify(rx);
-        const o = k.near ? { r: 'better', t: k.t } : (SH.OUTCOME[V.c.pattern][k.cls] || HARSH[k.cls] || SH.OUTCOME[V.c.pattern].other);     // 沒有特別寫的組合，一律當成藥不對證（峻猛的方另有後果）
+        /* 開的是另一首成方、病例沒寫它的結果，而它那一類的類首會讓病人惡化時，照類首的惡化結果（2026-11-29，變證第二輪「承氣類、麻黃類」要接得上） */
+        const fam = famOf(k.cls), famO = !SH.OUTCOME[V.c.pattern][k.cls] && fam !== k.cls && SH.OUTCOME[V.c.pattern][fam];
+        if (famO && famO.r === 'worse' && !k.viaHead) { k.viaHead = (JF.classes.find(c => fkeyOf(c.head) === fam) || {}).name || ''; k.label = k.label || SH.FORMULAS[k.cls].name; }
+        const o = k.near ? { r: 'better', t: k.t } : (SH.OUTCOME[V.c.pattern][k.cls] || (famO && famO.r === 'worse' ? famO : null) || HARSH[k.cls] || SH.OUTCOME[V.c.pattern].other);     // 沒有特別寫的組合，一律當成藥不對證（峻猛的方另有後果）
         const res = { rx: pick ? k.label : rxText(rx), cls: k.cls, r: o.r, t: (k.viaHead && o.r !== 'cured' ? `${k.label}屬${k.viaHead}。` : '') + o.t, q: o.q || '', fate: false, why: k.why || '', shown: false };
-        if (o.r === 'cured' && !k.full) { res.r = 'better'; res.t = '方向是對的，症狀減了幾分，卻沒有全退。配伍不全，藥力未到。'; }
+        const fk0 = V.c.pattern + '+' + k.cls;
+        if (FATAL[fk0] && S.ch >= 1 && !isAmateur() && !V.tutor) { res.r = 'worse'; res.t = FATAL[fk0].t; res.fatal = fk0; }
+        else if (o.r === 'cured' && !k.full) { res.r = 'better'; res.t = '方向是對的，症狀減了幾分，卻沒有全退。配伍不全，藥力未到。'; }
         else if (o.r === 'cured' && V.round === 1 && !V.tutor && Math.random() < fateP()) { res.r = 'better'; res.fate = true; res.t = '方證相應，症狀減了大半，卻還有些纏綿未解。' + (herbQNow() < 2 ? '藥材的成色，或許也有關係。' : ''); }
         V.lastRx = pick ? { pick: pickF, fam: pickFam } : clone(rx);
         const fk = pick ? fkeyOf(pickF) : (SH.FORMULAS[k.cls] ? k.cls : '');      // 開出去的是哪一首成方（要有方後注才有加減與叮嚀）
@@ -16587,6 +16661,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
     /* 醫囑（原本叫叮嚀，2026-11-20 佑彥拿掉八綱後改成看診的第四步）：每首成方一句白話，配宋本方後注原句，資料在 SH.FORMULAS[k].ding（tools/add-ding.js，試算表「成方」分頁）。
        g 是服法類，同一類的不拿來當彼此的錯誤選項 */
     const DING = Object.fromEntries(Object.entries(SH.FORMULAS).filter(([, f]) => f.ding && f.ding.say).map(([k, f]) => [k, f.ding]));
+    const DING_RIVAL = { guijiagui: ['guizhi', 'guizhishaoyao'] };        // 2026-11-29 佑彥定桂枝加桂湯乙案
     function afterRx(res, fk) {
         const right = SH.PATTERNS[V.c.pattern].formula;
         const jj = !V.tutor && fk && JJ_KEYS.includes(fk) && FH[fk] && FH[fk].jj.length && (fk !== right || HUORAN[V.c.id]);
@@ -16634,7 +16709,10 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         /* 錯誤選項：從其他服法類各挑一句，挑兩類 */
         const byG = {};
         Object.keys(DING).filter(k => DING[k].g !== own.g).forEach(k => { (byG[DING[k].g] = byG[DING[k].g] || []).push(k); });
-        const others = Object.values(byG).sort(() => Math.random() - 0.5).slice(0, 2).map(a => a[Math.floor(Math.random() * a.length)]);
+        /* 只差份量的方（桂枝加桂湯），錯誤選項固定放同一家的服法，考的就是「加桂滿五兩」 */
+        const rival = (DING_RIVAL[fk] || []).filter(k => DING[k] && DING[k].g !== own.g);
+        const others = rival.concat(Object.entries(byG).filter(([g]) => !rival.some(k => DING[k].g === g)).map(([, a]) => a)
+            .sort(() => Math.random() - 0.5).map(a => a[Math.floor(Math.random() * a.length)])).slice(0, 2);
         const opts = V.dingOpts && V.dingOpts[0] === fk ? V.dingOpts.slice(1) : [fk].concat(others).sort(() => Math.random() - 0.5);
         V.dingOpts = [fk].concat(opts);           // 回診間再進來，選項不要換
         const draw = () => {
@@ -16694,8 +16772,29 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         'xu+chengqi': 'xieli', 'xiangqiang+chengqi': 'xieli',
         'yang+guizhi': 'jinshang', 'yang+mahuang': 'jinshang',
         'shuiqi+mahuang': 'shuifan',
-        'yin+chengqi': 'shaoyin', 'lianggan+mahuang': 'shaoyin'
+        'yin+chengqi': 'shaoyin', 'lianggan+mahuang': 'shaoyin',
+        /* 第二輪 18 組（2026-11-29 佑彥審過：審稿/誤治變證第二輪（草稿）.md；第 17 組少陰誤汗改成直接致死，見 FATAL）。開的方先看本身，再看它那一類的類首（famOf） */
+        'shi+chengqi': 'dajiexiong',
+        'qinglong+chengqi': 'xiongman',
+        'zhongfengchuan+chengqi': 'xielihan',
+        'shuiqipi+chengqi': 'xupi',
+        'xupi+chengqi': 'xiajiao',
+        'xiongge+chengqi': 'zhifan',
+        'xu+daqinglong': 'shuifan',
+        'jiaoluan+guizhi': 'fuyang',
+        'zhongxu+mahuang': 'xinyangxu',
+        'xinyangxu+mahuang': 'bentun',
+        'biaoyure+mahuang': 'shentong',
+        'xiaohan+daqinglong': 'yinyangxu',
+        'feire+mahuang': 'zaore',
+        'shaoyang+mahuang': 'zaore',
+        'shaoyang+chengqi': 'shaoyangyin',
+        'shaoyin+chengqi': 'fanzao',
+        'shaoyin+baihu': 'geyang',
+        'huatuo+chengqi': 'daiyang'
     };
+    /* 第二輪各組引的條文（條文版原文，tools 核對 內容/傷寒論/shanghan.json）。同一個變證有兩條路接到時，各引各的 */
+    const BIAN_Q2 = {"shi+chengqi":"太陽病，脈浮而動數，浮則為風，數則為熱，動則為痛，數則為虛，頭痛，發熱，微盜汗出，而反惡寒者，表未解也。醫反下之，動數變遲，膈內拒痛，胃中空虛，客氣動膈，短氣煩躁，心中懊憹，陽氣內陷，心下因硬，則為結胸。大陷胸湯主之。若不結胸，但頭汗出，餘處無汗，劑頸而還，小便不利，身必發黃。","qinglong+chengqi":"太陽病，下之後，脈促胸滿者，桂枝去芍藥湯主之。","zhongfengchuan+chengqi":"太陽病，外證未除，而數下之，遂協熱而利，利下不止，心下痞硬，表裏不解者，桂枝人參湯主之。","shuiqipi+chengqi":"傷寒中風，醫反下之，其人下利日數十行，穀不化，腹中雷鳴，心下痞硬而滿，乾嘔，心煩不得安。醫見心下痞，謂病不盡，復下之，其痞益甚，此非熱結，但以胃中虛，客氣上逆，故使硬也。甘草瀉心湯主之。","xupi+chengqi":"傷寒，服湯藥，下利不止，心下痞硬，服瀉心湯已，復以他藥下之，利不止，醫以理中與之，利益甚。理中者，理中焦，此利在下焦，赤石脂禹餘糧湯主之。復不止者，當利其小便。","xiongge+chengqi":"傷寒下後，心煩，腹滿，臥起不安著，梔子厚朴湯主之。","xu+daqinglong":"太陽中風，脈浮緊，發熱，惡寒，身疼痛，不汗出而煩燥者，大青龍湯主之。若脈微弱，汗出惡風者，不可服之。服之則厥逆，筋惕肉瞤，此為逆也。","jiaoluan+guizhi":"傷寒，脈浮，自汗出，小便數，心煩，微惡寒，腳攣急，反與桂枝欲攻其表，此誤也。得之便厥，咽中乾，煩燥吐逆者，作甘草乾薑湯與之，以復其陽。若厥愈足溫者，更作芍藥甘草湯與之，其腳即伸。若胃氣不和，譫語者，少與謂胃承氣湯。若重發汗，復加燒針者，四逆湯主之。","zhongxu+mahuang":"發汗過多，其人叉手自冒心，心下悸‧欲得按者，桂枝甘草湯，主之。","xinyangxu+mahuang":"發汗後，其人臍下悸者，欲作奔豚，茯苓桂枝甘草大棗湯主之。","biaoyure+mahuang":"發汗後，身疼痛，脈沉遲者，桂枝加芍藥生薑各一兩，人參三兩，新加湯主之。","xiaohan+daqinglong":"發汗，病不解，反惡寒者，虛故也。芍藥甘草附子湯主之。","feire+mahuang":"發汗後，惡寒者，虛故也。不惡寒，但熱者，實也，當和胃氣，與調胃承氣湯。","shaoyang+mahuang":"傷寒，脈弦細、頭痛發熱者，屬少陽。少陽不可發汗，發汗則譫語，此屬胃，胃和則愈；胃不和，煩而悸。","shaoyang+chengqi":"傷寒五六日，已發汗而復下之。胸脅滿微結，小便不利，渴而不嘔，但頭汗出，往來寒熱，心煩者，此為未解也。柴胡桂枝乾薑湯主之。","shaoyin+chengqi":"發汗，若下之，病仍不解，煩燥者，茯苓四逆湯主之。","shaoyin+baihu":"少陰病，下利清穀，裏寒外熱，手足厥逆，脈微欲絕，身反不惡寒，其人面色赤，或腹痛，或乾嘔，或咽痛，或利止脈不出者，宜通脈四逆湯主之。","huatuo+chengqi":"少陰病，下利，白通湯主之。"};
     const BIAN_Q = {
         louhan: '太陽病，發汗，遂漏不止，其人惡風，小便難，四肢微急，難以屈伸者，桂枝加附子湯主之。',
         xieli: '太陽病，桂枝證，醫反下之，利遂不止，脈促者，表未解也。喘而汗出者，葛根黃芩黃連湯主之。',
@@ -16707,8 +16806,9 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
     function shRevisit() {
         const res = V.results[V.results.length - 1];
         if (V.round === 1 && res.r === 'worse' && !V.bian && !V.tutor && !isAmateur()) {
-            const to = BIAN[V.c.pattern + '+' + res.cls];
-            if (to && SH.PATTERNS[to]) { V.bian = { from: V.c.pattern, to }; bianOn(V, to); }
+            const k1 = V.c.pattern + '+' + res.cls, k2 = V.c.pattern + '+' + famOf(res.cls), bk = BIAN[k1] ? k1 : (BIAN[k2] ? k2 : '');
+            const to = bk && BIAN[bk];
+            if (to && SH.PATTERNS[to]) { V.bian = { from: V.c.pattern, to, q: BIAN_Q2[bk] || BIAN_Q[to] }; bianOn(V, to); }
         }
         res.shown = true;
         markWell(res.r);
@@ -16729,7 +16829,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
                     <button class="octw" id="redo"><span class="oct"><b>更方</b></span><span class="sub">重新問診、辨證，再開方</span></button>
                     <button class="octw" id="refer"><span class="oct"><b>轉介</b></span><span class="sub">坦承力有未逮，轉介他醫</span></button>
                 </div>`);
-            if (V.bian) lines.push(narr(`他的樣子和上回不一樣了。誤治之後，病已經變成另一個證。`), ...tips(`書上寫著：${BIAN_Q[V.bian.to]}`));
+            if (V.bian) lines.push(narr(`他的樣子和上回不一樣了。誤治之後，病已經變成另一個證。`), ...tips(`書上寫著：${V.bian.q || BIAN_Q[V.bian.to]}`));
             else if (res.fate) lines.push(...tips('方證既然相應，就不要因為一時未癒而動搖。'));
             else if (res.r === 'better') lines.push(...tips('方向沒有錯，是配伍還不周全。想想這張方子少了誰。'));
             else lines.push(...tips('先別急著換藥。回頭想想：當初哪一個線索沒問，或是問了卻沒放在心上？'));
@@ -16776,7 +16876,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
             <table class="rec small">
                 <tr><td>實際的證</td><td><b class="name">${p.name}</b>（${p.alias}）　治法：${p.law}　主方：${SH.FORMULAS[p.formula].name}</td></tr>
                 <tr><td>我問了</td><td>${V.asked.map(id => SH.QUESTIONS.find(q => q.id === id).q).join('、')}（三個關鍵問題問到 ${keyAsked} 個）</td></tr>
-                ${V.bian ? `<tr><td>變證</td><td>初診時是${SH.PATTERNS[V.bian.from].name}，誤治之後變成<b class="name">${p.name}</b>。<br><span class="dim">${BIAN_Q[V.bian.to] || ''}</span></td></tr>` : ''}
+                ${V.bian ? `<tr><td>變證</td><td>初診時是${SH.PATTERNS[V.bian.from].name}，誤治之後變成<b class="name">${p.name}</b>。<br><span class="dim">${V.bian.q || BIAN_Q[V.bian.to] || ''}</span></td></tr>` : ''}
                 ${patRow(SH.PATTERNS, mark)}
                 ${V.results.some(r => r.ding !== undefined) ? `<tr><td>醫囑</td><td>${V.results.filter(r => r.ding !== undefined).map(r => r.ding ? '<span class="up">交代得對</span>' : '<span class="down">交代錯了</span>').join('、')}</td></tr>` : ''}
                 ${rows}
@@ -17261,7 +17361,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
     }, 1200);
 
     /* 供測試用：只在本機（127.0.0.1）或網址加 ?test=1 時打開（2026-11-26 正式上架準備） */
-    if (/[?&]test=1/.test(location.search) || location.hostname === '127.0.0.1') window.__clinic = { JF, loadMeta, saveMeta, ACH, S, P, livingCost, get V() { return V; }, stageChain, SH, EY, classify, saveGame, loadGame, readSave, showTitle, setMuted, DILEMMAS, dilemma, dispute,
+    if (/[?&]test=1/.test(location.search) || location.hostname === '127.0.0.1') window.__clinic = { JF, loadMeta, saveMeta, ACH, S, P, livingCost, get V() { return V; }, BIAN, BIAN_Q2, famOf, FATAL, stageChain, SH, EY, classify, saveGame, loadGame, readSave, showTitle, setMuted, DILEMMAS, dilemma, dispute,
                         get track() { return wantTrack; }, get muted() { return muted; } };
 })();
 </script>
@@ -17349,13 +17449,14 @@ if (/[?&]test=1/.test(location.search) || location.hostname === '127.0.0.1') win
             if ($('#panel [data-ding]') && $('#ding-go') && $('#ding-go').disabled) { const b = (pol.good && $(`#panel [data-ding="${V.dingKey}"]`)) || $('#panel [data-ding]'); click(b); return 'ding'; }
             if ($('#ding-go')) { click($('#ding-go')); return 'ding'; }
             if (/處方/.test(t) && $('#panel [data-fam]')) {
-                const nm = C().SH.FORMULAS[C().SH.PATTERNS[p].formula].name.replace('理中湯', '理中丸');
+                const wf = pol.wrong && V.round === 1 && pol.wrong[V.c.pattern];      // pol.wrong：{證: 成方}，初診故意開錯，試變證
+                const nm = C().SH.FORMULAS[wf || C().SH.PATTERNS[p].formula].name.replace('理中湯', '理中丸');
                 const fam = C().JF.classes.find(c => c.list.some(x => x.n === nm)) || C().JF.classes[0];
                 const pickName = pol.near ? (fam.list.find(x => x.n !== nm) || fam.list[0]).n : nm;
                 click($(`#panel [data-fam="${fam.name}"]`)); click($(`#panel [data-pickf="${pickName}"]`)); click($('#next')); return 'pick';
             }
             if (/處方/.test(t) && $('#clear')) {
-                const f = C().SH.PATTERNS[p].formula, fb = $(`#panel [data-f="${f}"]`);
+                const f = (pol.wrong && V.round === 1 && pol.wrong[V.c.pattern]) || C().SH.PATTERNS[p].formula, fb = $(`#panel [data-f="${f}"]`);
                 if (fb) click(fb);
                 else { click($('#clear')); const sl = C().SH.FORMULAS[f].slots; Object.keys(sl).forEach(k => sl[k].forEach(h => { click($(`#panel [data-slot="${k}"]`)); click($(`#panel [data-h="${h}"]`)); })); }
                 click($('#next')); return 'rx';
