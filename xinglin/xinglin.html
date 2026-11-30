@@ -16303,7 +16303,8 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
     const APP = '小滿';        // 學徒（傳承章起）。頭像沿用主角的畫法，換一身衣色
     /* 有新立繪的角色，對話時用立繪；其餘沿用程式畫的頭像 */
     const NPC_FACE = { [SHM]: MASTER_FACE, [EYM]: ART + 'm-huang.webp', [APP]: ART + 'm-xiaoman.webp', 母親: ART + 'm-mother.webp', 杜掌櫃: ART + 'm-du.webp', 李時珍: ART + 'm-lsz.webp', 吳又可: ART + 'm-wyk.webp' };
-    const npcFace = (who) => NPC_FACE[who] || '';
+    const npcFace = (who) => (who === '秦朗' ? ART + (S.ch >= 4 ? 'm-qin-old.webp' : 'm-qin.webp')
+        : (who === APP && S.ch < 3 ? ART + 'm-xiaoman-kid.webp' : NPC_FACE[who] || ''));          // 人物線（2026-11-30）
     const APP_SVG = HERO_SVG.replace('#22306e', '#2e4a3a').replace('#2C4F3E', '#7a6230');
 
     /* ================= 一生的骨架 =================
@@ -16360,7 +16361,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
                   ? [{ who: APP, text: `我是${p.c.name}家的孩子。那一年，您把他交給了別的大夫。我想知道為什麼。` }, { text: '我把那一年的病歷簿找出來，翻到那一頁。上頭寫著我當時看不清的地方。我一行一行唸給他聽。' }]
                   : [{ who: APP, text: `我是${p.c.name}家的孩子。家裡人說，要學，就跟這位大夫學。` }, { text: '我想起那一頁病歷。原來方子開出去，回來的不只是病人。' }]))
                   : [{ text: lowFame() ? '他說，是路過時看見了招牌，就進來了。' : '他是聽了我的名字，自己找上門來的。' }];
-              return [{ text: '我收了第一個學徒，叫小滿。' }].concat(who, [
+              return (S.app.met ? XM_BOW : [{ text: '我收了第一個學徒，叫小滿。' }].concat(who)).concat([
                   { text: '他問的問題，都是我當年問過師父的。我才知道，要把「我不知道」說出口，比開方子難。' }].concat(S.flags.motherGone
                   ? [{ who: APP, text: '師父，您也有不知道的病嗎？' }, { who: '我', text: '有。你師祖也有。' },
                      { text: '每年疫過的那一天，我到母親墳前坐一會，把墳上的草拔乾淨。' }]          // 溫疫之後（2026-11-30）
@@ -16375,7 +16376,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
                  { text: '門口的鄰居認出了我。他說：老先生疫過後第二年冬天就走了。他交代，等你自己來了再說。' },
                  { text: '屋子還在，藥櫃空了。窗下那張我坐了三年的凳子，也還在。' },
                  { text: '凳子上壓著他那部《傷寒論》。翻到卷首的序，「傷寒十居其七」旁邊，多了一行小字：其三，我不知道。' },
-                 { text: '我在凳子上坐到天黑。' }]
+                 { text: '我在凳子上坐到天黑。' }].concat(S.flags.qinMet ? qinGrave() : [])
               : [{ text: '我回了一趟師父的舊居。屋子還在，藥櫃空了。窗下那張我坐了三年的凳子，也還在。' }]).concat(
                  [{ text: '我的眼睛也花了。看診的時候，得把病人的手拉近一點。' }, { text: '來的人少了。我有更多時間，把每一位看清楚。' }]),
           end: [{ text: '我把診間的鑰匙交了出去。病歷簿，我自己留著。' }] }
@@ -17089,6 +17090,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
     const HQ_FATE = [0.12, 0.09, 0.05, 0];
     const HQ_COST = [0, 1, 2, 2];
     function herbQ() {
+        if (S.flags.daodi) return 3;          // 晚年杜掌櫃交棒，最後一次親手挑的道地藥材（人物線 D3）
         let q = S.flags.duSupply ? 1 : 0;
         if (S.skill >= 20 || bookLv('bc') >= 2) q++;
         if (bookLv('bc') >= 3) q++;
@@ -17113,6 +17115,153 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         ? [{ who: DU, text: '這批是產地直接收來的，我只留給認得它的人。' }, narr('藥材換成道地的了。方證相應的病人，幾乎不會再纏綿不去。')]
         : [{ who: DU, text: S.skill >= 20 ? '聽說你的方子在城南有些名氣了。這批是上等貨，價錢貴一點。' : '你認藥認得比從前準了，次貨騙不了你。往後給你上等的。' },
            narr('藥材換成上等的了。每天的藥錢多一點，方證相應時，病也去得更乾淨。')]);
+
+    /* ================= 人物線（第二期「人與城」第一步，2026-11-30；草稿 審稿/1-待審/人物線劇情（草稿）.md，佑彥同日審過） =================
+       三條線：同門師兄秦朗（R0 到 R5）、小滿（X1 到 X5）、杜掌櫃（D1 到 D3）。都在 dayStart 開頭由 peopleNext() 挑一段演，
+       茶樓（R1）、溫疫開場（X3）、傳承與晚年的章首（X4、R5）另外接。旗標都在 S.flags（qin*、xm*、du*），小滿另有 S.app.met、S.app.left。
+       假藥 D1 原本是黃耆，佑彥要求換一味藥，改成人參摻商陸根（辨別句待審） */
+    const QIN = '秦朗', HUOJI = '夥計';
+    /* 和師兄的情分：借藥、沒說破、登門請教，兩件以上就在師父墳前和解 */
+    const qinGood = () => ['qinLend', 'qinQuiet', 'qinAsk'].filter(k => S.flags[k]).length;
+    /* 有選項的劇情：先演 pre，再出八角鈕，選了演那一項的 after */
+    function pChoice(big, sub, pre, q, opts, done, bg) {
+        const ask = () => {
+            V = null; hud();
+            if (bg) setBg(bg);
+            panel(`<h3>${big} <span>${sub}</span></h3><div class="see">${q}</div>
+                <div class="octs">${opts.map((o, i) => `<button class="octw" data-d="${i}"><span class="oct"><b>${o.name}</b></span><span class="sub"><b>${o.sub}</b>${o.hint ? '<br>' + o.hint : ''}</span></button>`).join('')}</div>`);
+            speak(narr(q));
+            $$('#panel [data-d]').forEach(b => b.onclick = () => {
+                const o = opts[+b.dataset.d];
+                if (o.go) o.go();
+                S.dilLog.push(`${big}　${sub}（${o.name}）`);
+                hud();
+                story('', '', o.after, done, bg);
+            });
+        };
+        if (pre.length) story(big, sub, pre, ask, bg); else ask();
+    }
+    const QIN_MEET = [narr('茶樓靠窗那桌坐著一個人，一身簇新的長衫，桌上擺著三碟點心，一口沒動。'),
+        { who: QIN, text: '你就是師父新收的那個？聽說你掛牌了。' },
+        { who: QIN, text: '師父那套，一帖藥看三天，在城裡是活不下去的。病人等不了，家裡的米也等不了。' },
+        { who: QIN, text: '我在城北，濟川堂。有疑難的病人，往我那裡送，我不收你介紹費。' },
+        narr('他起身時，順手把我那壺茶的錢也付了。')];
+    /* 小滿是誰家的孩子：從習醫章的病人裡挑，沒治好的優先，其次轉介，再其次治好的（原本傳承章才挑，2026-11-30 提早到立業章） */
+    function appParent(maxCh) {
+        const olds = Object.values(P).filter(p => p.firstCh <= maxCh && p.id !== 'chen' && !p.plague);
+        const bad = olds.filter(p => p.status === 'lost' || (p.status === 'closed' && !GOOD4.includes(p.outcome) && p.outcome !== '轉介'));
+        const ref = olds.filter(p => p.status === 'closed' && p.outcome === '轉介');
+        const pick = bad[0] || ref[0] || olds.filter(p => p.status === 'closed')[0] || null;
+        S.app.parent = pick ? pick.id : ''; S.app.why = pick ? (bad.length ? 'bad' : (ref.length ? 'ref' : 'good')) : '';
+    }
+    function xmMeet() {
+        S.app.met = true; appParent(0);
+        const p = S.app.parent ? P[S.app.parent] : null, nm = p ? p.c.name : '';
+        const mid = !p ? [] : (S.app.why === 'good' ? [{ who: APP, text: `我娘說，${nm}那次是你們救回來的。我想來看看藥是怎麼弄的。` }]
+            : (S.app.why === 'ref' ? [{ who: APP, text: `${nm}後來去了城裡的大醫館。我想知道，為什麼你們不自己治。` }]
+            : [{ who: APP, text: `${nm}那時候……你們有盡力嗎？` }, { who: '我', text: '有。只是我們那時候懂得還不夠。' }, { who: APP, text: '那你現在懂得夠了嗎？' }]));
+        return [narr('這幾天，醫館門口總蹲著一個孩子，我一開門他就跑。'), narr('今天他沒跑。手裡捧著一把曬乾的蒲公英。'),
+            { who: APP, text: '這個……可以當藥嗎？' }].concat(mid, [narr('那天下午，他幫我翻了一整天的藥。'),
+            narr('往後他常來幫忙晒藥。晒藥搗藥的進帳，每次多 1。')]);
+    }
+    /* 小滿：溫疫裡母親過世那天夜裡（插在溫疫開場的中間） */
+    function xmWant(done) {
+        pChoice('我想學醫', '小滿', [narr('那天夜裡，我坐在門檻上，什麼也沒想。'),
+            narr('小滿端來一碗粥，放在我旁邊，沒有走。他是跟著挑藥的擔子，一路從城裡走來的。'),
+            { who: APP, text: '先生。我想學醫。' }, { who: APP, text: '我不想再站在旁邊，什麼都不會。' }],
+            '小滿說，他想學醫。', [
+            { name: '答應', sub: '疫過了，收他為徒', after: [{ who: '我', text: '疫過了，你來拜師。' }], go: () => { S.flags.xmWant = 'yes'; } },
+            { name: '再等等', sub: '叫他先把字認全', after: [{ who: '我', text: '先把字認全。等你認全了，再來找我。' }, { who: APP, text: '我已經認全了。你藥櫃上的字，我每個都會念。' }], go: () => { S.flags.xmWant = 'wait'; } }],
+            done, 'bg-o-plague.webp');
+    }
+    /* 傳承章首的拜師（取代原本的「我收了第一個學徒」） */
+    const XM_BOW = [narr('小滿換了一身乾淨的衣服，跪在師父留下的那張空白病歷簿前。'),
+        narr('三叩首，奉茶。我想起自己當年跪的時候，膝蓋底下也是這塊磚。'),
+        { who: APP, text: '師父。' }, narr('被叫師父的這一刻，我才知道師父當年為什麼不說話。')];
+    /* 晚年章首：師父墳前（接在回舊居之後） */
+    function qinGrave() {
+        const ok = qinGood() >= 2;
+        S.flags.qinPeace = ok;
+        return [{ bg: 'bg-p-grave.webp', text: '第二天，鄰居帶我到屋後的山坡上。師父葬在那裡。' },
+            narr('墳前已經有人來過。一束新折的杏花，一碗酒，還溫的。'), narr('不遠的田埂上站著一個人，背有點駝了。')].concat(ok
+            ? [{ who: QIN, text: '師父那包寫著「朗」的藥，你拆過沒有？' }, { who: '我', text: '沒有。' }, { who: QIN, text: '……我也不敢拆。' },
+               narr('我們在墳前坐到天黑，像兩個剛拜師的孩子。')]
+            : [narr('他看見我，轉身走了。我沒有追。'), narr('師父，你說替你看看他瘦了沒有。他瘦了。')]);
+    }
+    /* 每天開頭挑一段人物線來演；沒有就回傳 null */
+    function peopleNext() {
+        const F = S.flags, plg = S.plague && S.plague.key, d = S.chDay;
+        const go = (big, sub, lines, bg) => () => story(big, sub, lines, dayStart, bg);
+        /* 師兄 */
+        if (!plg && S.ch === 0 && d >= 3 && !F.qinR0) { F.qinR0 = true;
+            return go('師兄', '藥櫃最底下一格', [narr('收拾藥櫃時，最底下一格有一包沒拆的藥，紙上寫著「朗」。'),
+                { who: SHM, text: '你還有個師兄，叫秦朗。三年前走的。' }, { who: SHM, text: '他下藥比我狠，好的時候比我快，壞的時候也比我快。' },
+                { who: SHM, text: '哪天在城裡遇到他，替我看看他瘦了沒有。' }]); }
+        if (!plg && S.ch === 1 && d >= 2 && !F.qinMet) { F.qinMet = true;          // 前一天沒去茶樓，就在這天早上遇見
+            return go('茶樓', QIN, [narr('這天一早，我到茶樓買早點。')].concat(QIN_MEET)); }
+        /* 小滿：立業章第二個門診日 */
+        if (!plg && S.ch === 1 && d >= 2 && !S.app.met) return go('門口的孩子', APP, xmMeet());
+        /* 寒疫第二天：小滿守火、師兄借藥 */
+        if (plg === 'han' && d >= 2 && S.app.met && !F.xmFire) { F.xmFire = true;
+            return go('守火', APP, [narr('一鍋藥要熬到半夜。我靠著灶睡著了，醒來時火還旺著。'), narr('小滿蹲在灶前，臉上一道一道的灰。'),
+                { who: APP, text: '你睡。我看著。' }, narr('往後疫中煮一鍋藥，有他看火，精力少耗 2。')], 'bg-p-fire.webp'); }
+        if (plg === 'han' && d >= 2 && F.qinMet && !F.qinR2) { F.qinR2 = true;
+            const st = S.plague.stock;
+            return () => pChoice('借藥', '濟川堂的夥計', [narr('天還沒亮，濟川堂的夥計跑來，滿頭是汗。'),
+                { who: HUOJI, text: '秦大夫說，麻黃跟石膏，能不能先勻一些給我們？城北那邊，一條巷子倒了一半。' }],
+                `師兄來借麻黃、石膏。現在的存量：麻黃 ${st.麻黃}、石膏 ${st.石膏}。用完了要向杜掌櫃高價調。`, [
+                { name: '借', sub: '分一半給他', hint: '麻黃、石膏的存量各少一份', after: [narr('我把麻黃分成兩包，大的那包給了他。')],
+                  go: () => { F.qinLend = true; st.麻黃 = Math.max(0, st.麻黃 - 1); st.石膏 = Math.max(0, st.石膏 - 1); } },
+                { name: '不借', sub: '先顧城南的病人', hint: '存量不變', after: [narr('我把藥櫃關上。城南也一樣在倒人。')], go: () => { F.qinLend = false; } }], dayStart); }
+        /* 盛年章：杜掌櫃的假藥（第一天）、師兄誤治的病人（第二天） */
+        if (!plg && S.ch === 2 && F.duSupply && !F.duR1) { F.duR1 = true;
+            const eye = bookLv('bc') >= 2;
+            litHerbs(['人參', '商陸根']);
+            return () => pChoice('假藥', DU, [narr('這天一早，杜家藥行的夥計來請我過去一趟。'),
+                { who: DU, text: '你來得正好。新到的一批人參，價錢便宜得不像話，你幫我看看。' }].concat(eye
+                ? [narr('有幾支頭上沒有蘆碗，切開來，斷面一圈一圈的紋，像羅盤。嚼一口，先是微甜，過一會兒舌頭發麻。'),
+                   { who: '我', text: '這不是人參，是商陸根。長得像，可是有毒，吃多了會上吐下瀉。' }]
+                : [{ who: DU, text: '（嚼了一口，臉色變了）舌頭麻了。這不是人參，是商陸。' }],
+                [{ who: DU, text: '……進貨的人說是北邊來的。一整車，摻了一半。' }]),
+                '一整車人參，摻了一半商陸根。', [
+                { name: '燒掉', sub: '整批燒掉，杜掌櫃要賠一大筆', hint: '聲望 +1。杜掌櫃欠你一個人情', after: [{ who: DU, text: '燒。我杜家賣了三代藥，不能在我手上砸了。' }],
+                  go: () => { F.duOwe = true; S.fame += 1; } },
+                { name: '退貨', sub: '挑出來退回去，不聲張', hint: '心神 +2', after: [{ who: DU, text: '也好。退回去，往後不跟那個人進貨。' }],
+                  go: () => { addSpirit(2); } }], dayStart, 'bg-du-in.webp'); }
+        if (!plg && S.ch === 2 && d >= 2 && F.qinMet && !F.qinR3) { F.qinR3 = true;
+            return () => pChoice('誤治', '師兄的方子', [narr('一位病人進門就說：「我在城北吃了三帖藥，瀉了三天，人都快瀉空了。」'), narr('方子上是師兄的字，下的是大黃。')],
+                '要不要對病人說破？', [
+                { name: '照實說', sub: '這病不該這樣下', hint: '聲望 +1', after: [{ who: '我', text: '這病不該這樣下。' }, narr('病人當天就去濟川堂鬧了一場。')],
+                  go: () => { F.qinTold = true; S.fame += 1; } },
+                { name: '換方', sub: '只說換個方子，不提是誰開的', hint: '修為 +2', after: [{ who: '我', text: '藥不對症，我們換一個。' }, narr('那張方子是誰開的，我沒有提。')],
+                  go: () => { F.qinQuiet = true; addPeace(2); } }], dayStart); }
+        /* 溫疫第三天：師兄的大黃 */
+        if (plg === 'wen' && d >= 3 && F.qinMet && !F.qinR4) { F.qinR4 = true;
+            const lines = [narr('城北傳來消息：濟川堂門口排的人，比我這裡還多。'), narr('師兄不發汗，一上來就用大黃往下攻。聽說救回來不少。'),
+                narr('我想起那天在母親床前，師父用的是發汗的方子。')];
+            if (F.qinLend) { S.plague.stock.大黃 += 2;
+                lines.push({ who: HUOJI, text: '秦大夫說，上回的麻黃，這回用大黃還。' }, narr('門口放了一大綑大黃，綁繩上壓著一張紙：「急證急攻。吳又可說的。」'), narr('大黃的存量多了 2。')); }
+            else lines.push(narr('我也去找了大黃，城裡的藥行都說，被城北買光了。'));
+            return go('大黃', '城北濟川堂', lines); }
+        /* 傳承章：杜掌櫃睡不著 */
+        if (!plg && S.ch === 3 && d >= 2 && F.duSupply && !F.duR2) { F.duR2 = true;
+            return go('睡不著', DU, [narr('這天我去藥行結這個月的藥錢。'), narr('杜掌櫃的眼睛底下發青，算盤撥一撥就停了。'),
+                { who: DU, text: '生意的事，夜裡一閉眼就在算。越算越清醒。' }].concat(bookLv('jg') >= 1
+                ? [narr('虛勞，虛煩不得眠。我想到酸棗仁湯，寫了方子給他。'), narr('過了七天他來送藥，第一句話是：「睡著了。」')]
+                : [narr('我教他睡前靜坐，數自己的呼吸。他說數到三十就睡著了，不知道是真是假。')]), 'bg-du-in.webp'); }
+        /* 晚年章：小滿出師以後（第一天）、杜掌櫃交棒（第二天） */
+        if (!plg && S.ch === 4 && S.app.met && S.app.on && !F.xmEnd) { F.xmEnd = true;
+            if (S.app.done) return go('出師以後', APP, [narr('小滿在醫館門口掛上一塊新匾。字是他自己寫的，比我的好看。'), { who: APP, text: '師父，醫館我顧著。你去寫你的書。' }]);
+            S.app.on = false; S.app.left = true;
+            return go('出師以後', APP, [narr('小滿收到外地一家藥行的聘書。他問我該不該去，我說去吧。'), narr('他走那天，把藥櫃的抽屜一格一格擦過一遍。')]); }
+        if (!plg && S.ch === 4 && d >= 2 && F.duSupply && !F.duR3) { F.duR3 = true;
+            const lines = [narr('藥行的招牌換了，底下站的是杜掌櫃的兒子。'), { who: DU, text: '我老了，鼻子不靈了。往後他給你送藥。' }];
+            if (F.duOwe) { F.daodi = true; F.hq = 3; lines.push({ who: DU, text: '這包是我最後一次親手挑的。道地的。' }, narr('往後的藥材，都是道地的了。')); }
+            else if (F.duWasCold) { S.debt = 0; S.debtDays = 0; F.duCold = false; lines.push({ who: DU, text: '帳我都燒了。你別跟我兒子提。' }); }
+            else lines.push({ who: DU, text: '你的方子，我看了三十年。開得好。' });
+            return go('交棒', DU, lines, 'bg-du-in.webp'); }
+        return null;
+    }
     const POOR_LIMIT = 4;                 // 連續這麼多天入不敷出，就撐不下去了
     /* 既濟：精力與心神都在五成以上且相差不大。規則照第一代，不指定何者為水、何者為火 */
     function evalBalance() {
@@ -17187,7 +17336,9 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         if (S.ch >= 1 && !S.flags.duSupply) { S.flags.duSupply = true; S.flags.hq = herbQ(); return story('供藥', DU, DU_SUPPLY, dayStart); }
         if (S.flags.duSupply && herbQ() > (S.flags.hq || 0)) { const q = herbQ(); S.flags.hq = q; return story('藥材', `杜掌櫃送來${HQ[q]}等藥材`, DU_UP(q), dayStart); }
         if (S.debt > 0 && S.debtDays >= 3 && !S.flags.debtWarn) { S.flags.debtWarn = true; return story('藥錢', DU, DEBT_WARN, dayStart); }
-        if (S.debt > 0 && S.debtDays >= 7 && !S.flags.duCold) { S.flags.duCold = true; S.hqBoost = 0; S.fame -= 2; return story('藥錢', DU, DEBT_COLD, dayStart); }
+        if (S.debt > 0 && S.debtDays >= 7 && !S.flags.duCold) { S.flags.duCold = true; S.flags.duWasCold = true; S.hqBoost = 0; S.fame -= 2; return story('藥錢', DU, DEBT_COLD, dayStart); }
+        const pn = peopleNext();          // 人物線（2026-11-30）
+        if (pn) return pn();
         if (!S.plague) {          // 疫中先顧眼前的病人，這些事留到疫後的第一天（2026-11-30）
         const ln = lifeNewsNext();          // 長期病人的消息：缺席、訃聞
         if (ln) return story(ln.big, ln.sub, ln.lines, dayStart);
@@ -17496,7 +17647,8 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         },
         debate: {
             title: '同業的詆毀',
-            text: () => '城中另一位老大夫到處說我的治法是旁門左道。病人開始拿著他的話來問我。我心裡升起一股強烈的、想要辯駁的念頭。',
+            text: () => (S.flags.qinMet ? '城北的秦師兄到處說，我的治法太慢，是在拿病人的命磨工夫。病人開始拿著他的話來問我。我心裡升起一股強烈的、想要辯駁的念頭。'
+                : '城中另一位老大夫到處說我的治法是旁門左道。病人開始拿著他的話來問我。我心裡升起一股強烈的、想要辯駁的念頭。'),
             opts: [
                 { name: '駁斥', sub: '據理力爭，公開反駁', v: [
                     { when: () => S.skill >= 20, hint: '學養足以服人。耗神，搏聲望', energy: -5, spirit: -10, fame: 6, peace: -2, log: '我寫下長文逐條反駁，學理紮實，引來一陣喝采。我贏了口舌，卻整夜難眠。' },
@@ -17504,7 +17656,8 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
                 { name: '沉默', sub: '不回應，讓療效說話', v: [
                     { hint: '守神，增修為，聲望暫損', energy: -2, spirit: 2, fame: -3, peace: 5, echo: 'silence', log: '我沒有回應，只是繼續把每一位病人看好。毀譽於我，終究如過眼雲煙。' }] },
                 { name: '請教', sub: '登門拜訪，當面請教', req: () => S.peace >= 15, reqText: '需修為 15：心裡還放不下輸贏', v: [
-                    { hint: '放下輸贏，增醫術與修為', energy: -4, spirit: -5, fame: 2, peace: 6, skill: 3, log: '我帶著一壺茶登門請教。他先是錯愕，接著與我爭了一下午。回程路上我才承認，他的批評裡確有三分道理。' }] }
+                    { hint: '放下輸贏，增醫術與修為', energy: -4, spirit: -5, fame: 2, peace: 6, skill: 3, flag: 'qinAsk',
+                      get log() { return S.flags.qinMet ? '我帶著一壺茶去濟川堂。師兄先是愣住，接著和我爭了一下午。臨走他塞給我一包大黃：「拿去。你遲早用得著。」' : '我帶著一壺茶登門請教。他先是錯愕，接著與我爭了一下午。回程路上我才承認，他的批評裡確有三分道理。'; } }] }
             ]
         },
         queue: {
@@ -17595,6 +17748,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         let c = DIL_BY_CH[S.ch] || [];
         if (S.ch === 2) c = c.concat(DIL_BY_CH[0], DIL_BY_CH[1]);
         c = c.filter(id => !S.dil.includes(id) && (!DILEMMAS[id].cond || DILEMMAS[id].cond()));
+        if (S.ch === 1 && S.flags.qinMet && c.includes('debate')) return 'debate';          // 人物線：立業章遇過師兄，困境就是他
         return c.length ? c[Math.floor(Math.random() * c.length)] : '';
     }
     /* 回音：上一章的抉擇，到這一章才看見後果 */
@@ -17607,7 +17761,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         collapse: () => { addEnergy(-12); addSpirit(-4); return '那一夜之後，我病了一場。原來醫者的身體也會討債。'; },
         string: () => { addSpirit(-8); return '收過那位富商的銀兩之後，他三天兩頭派人來喚。我發現自己很難對他說不。'; },
         refuse: () => { S.fame += 5; return '那天在門外排隊的人裡，有一位後來帶了全村的人來看病。他說，這位大夫不看錢。'; },
-        silence: () => { S.fame += 5; return '那位老大夫的流言，不知從什麼時候起沒人提了。倒是有幾位他的病人，悄悄來我這裡掛了號。'; },
+        silence: () => { S.fame += 5; return `${S.flags.qinMet ? '師兄' : '那位老大夫'}的流言，不知從什麼時候起沒人提了。倒是有幾位他的病人，悄悄來我這裡掛了號。`; },
         mistake: () => { S.fame -= 4; addSpirit(-5); return '那天硬撐著看的最後幾位病人裡，有一位的方子我開錯了一味。幸好他自己覺得不對，沒有吃。'; },
         apprentice: () => { S.fame += 4; return '小滿那張方子，病人吃了見效。他如今看診，敢說自己的想法了。'; },
         office: () => { addSpirit(-8); return '位子高了，我看的公文比病人多。有一天我發現，自己已經叫不出候診病人的名字。'; }
@@ -17621,7 +17775,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         collapse: () => (S.flags.motherGone ? [{ text: '那一夜之後，我病了一場。守在榻邊的是小滿。' }, { text: '他把藥碗端到我手上，說：師父，您給別人開了那麼多方子，自己的身子倒不會看。' }, { text: '這句話，從前是母親說的。' }]
             : [{ text: '那一夜之後，我病了一場。來看我的是母親。' }, { text: '她把藥碗端到我手上，說：你給別人開了那麼多方子，自己的身子倒不會看。' }]),
         refuse: () => [{ text: '門外來了一群人，褲腳上都是泥。帶頭的那位我認得，是那天在門外排隊的人。' }, { text: '他說：大夫，我把村裡走得動的都帶來了。我跟他們說，這位大夫不看錢。' }],
-        silence: () => [{ text: '候診的人裡，有幾位我在那位老大夫的診間外見過。他們坐得很靠邊，像是怕被人認出來。' }, { text: '我沒有多問，照樣一位一位看。' }],
+        silence: () => [{ text: `候診的人裡，有幾位我在${S.flags.qinMet ? '濟川堂' : '那位老大夫的診間'}外見過。他們坐得很靠邊，像是怕被人認出來。` }, { text: '我沒有多問，照樣一位一位看。' }],
         apprentice: () => [{ who: APP, text: '師父，上回那位病人回來了。他說吃了我的方子，夜裡能睡了。' }, { who: '我', text: '嗯。是你的方子。' }, { text: '從那天起，小滿看診，敢說自己的想法了。' }]
     };
     const signed = (n) => `${n > 0 ? '+' : '−'}${Math.abs(n)}`;
@@ -18210,6 +18364,8 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
     }
     const xtRow = () => (V.xueTaught ? `<tr><td>衛教</td><td>教了${XUE[V.xueTaught].n}　${V.xueOk ? '<span class="up">合適</span>' : '<span class="dim">不太相干</span>'}${V.xueStop ? '<br><span class="dim">先前差點教了不該按的穴，被攔了下來。</span>' : ''}</td></tr>`
         : (V.xueStop ? '<tr><td>衛教</td><td><span class="dim">差點教了不該按的穴，被攔了下來，最後沒有教。</span></td></tr>' : ''));
+    const xmHelp = () => S.app.met && S.ch >= 1 && S.ch < 3;          // 人物線 X1：小滿立業章起常來幫忙晒藥
+    const dryPay = () => 4 + (xmHelp() ? 1 : 0);
     function morning(done) {
         S.today = {};
         const back = S.queue.filter(p => p.status === 'waiting').length;
@@ -18217,7 +18373,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         const acts = [
             { a: 'open', name: '開門看診', cur: true, sub: S.queue.length ? `候診的有 ${S.queue.length} 位。直接開門，請病人進來` : '今天沒有病人上門。直接開門' },
             { a: 'cabinet', name: '整理藥櫃', sub: `把藥一格一格清點，篩去碎末。精力 −3。今天方證相應時，纏綿未解的機率減半${unlit.length ? '；本草圖鑑點亮一味還沒用過的藥' : ''}` },
-            { a: 'dry', name: '晒藥搗藥', sub: S.ch === 0 ? '幫師父把藥攤到院子裡晒，搗好今天要用的。精力 −6，金錢 +3（師父給的零用）' : '把收來的藥材攤開晒、搗好備用，多的賣給街坊。精力 −6，金錢 +4' },
+            { a: 'dry', name: '晒藥搗藥', sub: S.ch === 0 ? '幫師父把藥攤到院子裡晒，搗好今天要用的。精力 −6，金錢 +3（師父給的零用）' : `把收來的藥材攤開晒、搗好備用，多的賣給街坊。精力 −6，金錢 +${dryPay()}${xmHelp() ? '（小滿幫忙）' : ''}` },
             { a: 'drill', name: '練功', sub: `在後院打一套八段錦，著重其中一式。精力 +5，心神 +1。同一式練滿 ${GONG_NEED} 次，通一組經絡${(S.meri || []).length ? `（已通 ${S.meri.length} 組）` : ''}` }
         ];
         if (S.app.on && back) acts.push({ a: 'prep', name: '備藥', sub: `和小滿把今天回診的藥先備好。精力 −2，今天回診的 ${back} 位不耗心神` });
@@ -18229,7 +18385,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
                 const k = unlit[0];
                 if (k) litHerbs([SH.HERBS[k].name]);
                 note = `我把藥櫃清點了一遍，篩去碎末。${k ? `認得了${SH.HERBS[k].name}（本草圖鑑點亮）。` : ''}今天方證相應時，纏綿未解的機率減半。`;
-            } else if (a === 'dry') { addEnergy(-6); S.money += S.ch === 0 ? 3 : 4; note = `我把藥攤開晒，搗好了備用。金錢 +${S.ch === 0 ? 3 : 4}。`; }
+            } else if (a === 'dry') { const m = S.ch === 0 ? 3 : dryPay(); addEnergy(-6); S.money += m; note = `${xmHelp() ? '小滿和我' : '我'}把藥攤開晒，搗好了備用。金錢 +${m}。`; }
             else if (a === 'drill') return gongPick(done);          // 2026-11-25 導引與經絡：晨練改成練功，選一式
             else if (a === 'prep') { addEnergy(-2); S.today.prep = true; note = '我和小滿把回診的藥先備好了。今天回診的病人不耗心神。'; }
             hud(); done(note);
@@ -18345,8 +18501,9 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
     }
     /* 茶樓：入門與業餘聽得到明天要上門的新病人（病例開頭的那一句），以及誰明天回診；進階與專業只聽得到街坊對醫館的評價 */
     function teaHouse() {
-        const paid = S.money >= TEA_PRICE;
-        if (paid) S.money -= TEA_PRICE;
+        if (S.ch >= 1 && !S.flags.qinMet) { S.flags.qinMet = true; S.today.qinTea = true; return story('茶樓', QIN, QIN_MEET, teaHouse); }          // 人物線 R1
+        const free = !!(S.today && S.today.qinTea), paid = free || S.money >= TEA_PRICE;
+        if (paid && !free) S.money -= TEA_PRICE;
         addSpirit(paid ? 4 : 2); hud();
         const said = [];
         if (isEasy()) {
@@ -18386,7 +18543,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
             { a: 'study', name: '研讀', off: eye, cur: !!book, sub: eye ? '精力不足 30：眼壓飆高，視物模糊，讀不下書'
                 : (book ? `讀${book.book}，學會看${book.kind}。精力 −4，醫術 +1` : `選一部醫書讀。精力 −4，醫術 +1，下個門診日每位新病人可多問一項${readables().some(k => !bookLv(k)) ? '。<b class="name">有一部還沒讀過的書</b>' : ''}`) },
         ];
-        if (S.app.on && !S.app.done) acts.push({ a: 'teach', name: '帶徒', sub: `把今天的病人一位一位講給小滿聽。精力 −3，醫術 +1，聲望 +1。小滿的歷練 ${S.app.exp}/3` });
+        if (S.app.on && !S.app.done) acts.push({ a: 'teach', name: '帶徒', sub: `把今天的病人一位一位講給小滿聽。精力 −3，醫術 +1，聲望 +1。小滿的歷練 ${S.app.exp}/3${S.ch === 3 ? '。這一章沒出師，晚年他會去外地' : ''}` });
         chapterTrack();
         const home = narr(S.ch === 0 ? '回到師父的醫館，天色暗了下來。' : '回到醫館，天色暗了下來。');
         const said = (note ? [narr(note.replace(/<[^>]+>/g, ''))] : []).concat(home);
@@ -18694,13 +18851,9 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         S.chDay = 1; S.chTeach = 0;
         S.arr = planChapter(S.ch);
         Object.values(P).filter(p => p.status === 'longterm' && p.lifeCh <= S.ch).forEach(p => { p.status = 'waiting'; p.due = S.day; });     // 長期病人這一章回來了
-        if (S.ch >= 3 && !S.app.on) {            // 傳承章起，身邊多了一個學徒：他是早年某位病人家的孩子，沒治好的那一位優先
+        if (S.ch >= 3 && !S.app.on && !S.app.left) {            // 傳承章起，身邊多了一個學徒：他是早年某位病人家的孩子，沒治好的那一位優先
             S.app.on = true;
-            const olds = Object.values(P).filter(p => p.firstCh <= 1 && p.id !== 'chen');
-            const bad = olds.filter(p => p.status === 'lost' || (p.status === 'closed' && !GOOD4.includes(p.outcome) && p.outcome !== '轉介'));
-            const ref = olds.filter(p => p.status === 'closed' && p.outcome === '轉介');
-            const pick = bad[0] || ref[0] || olds.filter(p => p.status === 'closed')[0] || null;
-            S.app.parent = pick ? pick.id : ''; S.app.why = pick ? (bad.length ? 'bad' : (ref.length ? 'ref' : 'good')) : '';
+            if (!S.app.met) appParent(1);          // 2026-11-30 起小滿在立業章就出場（人物線 X1），那時已挑好
         }
         chapterTrack();
         /* 上一章留下的回音在這裡結算。有場景的接在章首後面演，其餘留到第一個門診日開始時用一句話交代 */
@@ -18801,7 +18954,10 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         S.chDay = 1; S.arr = {};
         let at = 0;
         G.arr.forEach((n, i) => { S.arr[i + 1] = G.ids.slice(at, at + n); at += n; });
-        story(`插章　${G.name}`, G.sub, linesOf(G.intro), dayStart, G.bg);
+        const intro = linesOf(G.intro);
+        const cut = k === 'wen' && S.app.met ? intro.findIndex(l => l.text === '汗出了，熱不退。這不是我認得的病。') + 1 : 0;          // 人物線 X3
+        if (cut > 0) return story(`插章　${G.name}`, G.sub, intro.slice(0, cut), () => xmWant(() => story('', '', intro.slice(cut), dayStart, G.bg)), G.bg);
+        story(`插章　${G.name}`, G.sub, intro, dayStart, G.bg);
     }
     /* 昨天沒輪到的新病人：再等一天。危重的等過一夜更重，等過兩夜就走了；其他人信任往下掉，掉太多就去別處求醫 */
     function plagueLeft() {
@@ -18857,7 +19013,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         const G = PLAGUE[S.plague.key], nw = S.queue.filter(p => p.status === 'new');
         const f = sel && SH.FORMULAS[sel];
         panel(`<h3>煮一鍋藥 <span>今天還沒看的新病人 <span class="px">${nw.length}</span> 位都喝這一鍋</span></h3>
-            <div class="small dim">一鍋藥省力（精力 −12、心神 −4），不必一位一位問診定證。證對上這首方的人會好轉，對不上的照樣會出事。隔天他們回來，才知道結果。</div>
+            <div class="small dim">一鍋藥省力（精力 −${potEnergy()}、心神 −4${potEnergy() < 12 ? '，小滿看火' : ''}），不必一位一位問診定證。證對上這首方的人會好轉，對不上的照樣會出事。隔天他們回來，才知道結果。</div>
             <div class="grid" style="margin-top:8px">${G.pots.filter(k => SH.FORMULAS[k]).map(k => `<button class="btn${sel === k ? ' on' : ''}" data-pot="${k}"><b>${SH.FORMULAS[k].name}</b></button>`).join('')}</div>
             <div class="stick">${eyInfo(f && f.name, f && (isAmateur() ? f.plainNote || f.note : f.note))}
             <div class="foot"><button class="btn" id="back">回長凳</button><button class="btn go px" id="next" ${sel ? '' : 'disabled'}>就煮這一鍋</button></div></div>`);
@@ -18865,11 +19021,12 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         $('#back').onclick = () => dayBench(false);
         $('#next').onclick = () => potApply(sel);
     }
+    const potEnergy = () => (S.flags.xmFire && S.plague && S.plague.key === 'han' ? 10 : 12);          // 人物線 X2
     function potApply(fk) {
         const f = SH.FORMULAS[fk], nw = S.queue.filter(p => p.status === 'new');
         const names = rxHerbs(f.slots).map(h => SH.HERBS[h].name);
         const notes = plagueUse(names, nw.length);
-        addEnergy(-12); addSpirit(-4);
+        addEnergy(-potEnergy()); addSpirit(-4);
         litHerbs(names);
         nw.forEach(p => {
             const O = SH.OUTCOME[p.c.pattern], fam = famOf(fk), famO = !O[fk] && fam !== fk && O[fam] && O[fam].r === 'worse' ? O[fam] : null;
@@ -19056,6 +19213,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         const names = picks.map(id => P[id].c.name + '案').join('、');
         const lines = [];
         if (names) lines.push({ text: `書成了。卷首的幾則是：${names}。` });
+        if (S.flags.qinPeace) lines.push({ text: '書成之日，城北秦朗為之作序。' });          // 人物線 R5
         const cared = caredMost(list, picks);
         if (cared.length) { lines.push({ text: '寫書的那些夜裡，我最常想起的，是這幾個人。' }); cared.forEach((p, i) => lines.push({ text: laterOf(p, i) })); }
         lines.push({ text: '病歷簿邊上那些小字，我終於理成了一張表：眼睛的每一層，和身上哪一處是同一個來處，歸哪一臟。我把它叫做胚胎對應定位法。' });
@@ -19101,6 +19259,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         if (S.flags.court) parts.push(S.flags.redeemed ? '我上過一次公堂。那天答不出來的問題，後來我都想清楚了。' : '我上過一次公堂。那天答不出來的問題，到老都還答不出來。');
         if (S.flags.handover) parts.push('眼睛花了之後，看不清的地方，我交給了後輩。');
         if (S.app.done) parts.push('我帶出了一個徒弟，小滿。他如今也有自己的病歷簿了。');
+        else if (S.app.left) parts.push('小滿去了外地的藥行。他擦過的那幾格抽屜，我一直沒讓人動。');          // 人物線 X5
         else if (S.app.on && !poor) parts.push('小滿還沒出師，診間就交到了他手上。往後的路，他得自己走。');
         if (S.ch >= 1) parts.push(poor ? '師父給的那本簿子，還沒有寫滿。' : '師父給的那本空簿子，我寫滿了。');
         parts.push(poor ? '我付不出診間的開銷，把門板上好了。書沒有寫成，病歷簿我還留著。'
