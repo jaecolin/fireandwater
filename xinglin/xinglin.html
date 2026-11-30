@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>水火既濟：杏林問診</title>
-<meta name="description" content="扮演初入杏林的弟子，跟著師父望聞問切、辨證開方。方子開出去，要等病人回診才知道對不對。林佑彥醫師製作的中醫看診遊戲。">
+<meta name="description" content="扮演初入杏林的弟子，跟著師父望聞問切、辨證開方：《傷寒論》的外感、《金匱要略》的雜病，還有眼病。方子開出去，要等病人回診才知道對不對。林佑彥中醫師製作的中醫看診角色扮演遊戲，四種難度，不懂中醫也能玩。">
 <meta name="theme-color" content="#070a16">
 <meta name="format-detection" content="telephone=no">
 <!-- 分享到 LINE、臉書時的預覽 -->
@@ -388,6 +388,13 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
 .notes.two { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; }
 #t-notes h2 span { color: var(--name); }
 @media (max-width: 640px) { .notes.two { grid-template-columns: 1fr; } }
+.ntabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+.ntabs .btn { font-size: 0.86em; padding: 2px 12px; }
+.nrow { display: grid; grid-template-columns: 6em 1fr 4.5em; gap: 10px; align-items: center; cursor: pointer; }
+.nrow:hover { background: rgba(255, 255, 255, 0.06); }
+.nrow .px { text-align: right; }
+.nbar { height: 8px; background: rgba(255, 255, 255, 0.12); border-radius: 4px; overflow: hidden; }
+.nbar i { display: block; height: 100%; background: linear-gradient(90deg, #b8913a, #e8c56a); }
 
 /* 困境：上方是插圖，下方是抉擇 */
 .dwrap { display: flex; gap: 12px; align-items: stretch; }
@@ -488,12 +495,12 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
 .btn.go:disabled { filter: grayscale(1) brightness(0.62); color: var(--dim); background: linear-gradient(180deg, var(--gold-hi), #b8892e 50%, var(--gold-dark)); }
 
 /* 小按鈕：病歷簿、聲音、跳過、合上 */
-.bookbtn, .skip, .snd, #book-x, #t-intro, #t-clear-btn, #t-crt, #t-full {
+.bookbtn, .skip, .snd, #book-x, #t-clear-btn, #t-crt, #t-full {
     padding: 3px 11px; border: 1px solid var(--gold); background: linear-gradient(180deg, rgba(47, 64, 154, 0.9), rgba(10, 16, 54, 0.92));
     box-shadow: 0 0 0 1px var(--gold-dark); color: var(--name);
 }
-.bookbtn::before, .skip::before, .snd::before, #book-x::before, #t-intro::before, #t-clear-btn::before, #t-crt::before, #t-full::before { display: none; }
-.bookbtn:hover, .skip:hover, .snd:hover, #book-x:hover, #t-intro:hover, #t-clear-btn:hover, #t-crt:hover, #t-full:hover { background: linear-gradient(180deg, rgba(70, 90, 190, 0.95), rgba(20, 30, 90, 0.95)); }
+.bookbtn::before, .skip::before, .snd::before, #book-x::before, #t-clear-btn::before, #t-crt::before, #t-full::before { display: none; }
+.bookbtn:hover, .skip:hover, .snd:hover, #book-x:hover, #t-clear-btn:hover, #t-crt:hover, #t-full:hover { background: linear-gradient(180deg, rgba(70, 90, 190, 0.95), rgba(20, 30, 90, 0.95)); }
 
 /* 八綱：每一綱是一對八角鈕 */
 .axis { gap: 14px; margin: 10px 0; justify-content: center; }
@@ -860,7 +867,6 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
                 <button class="btn snd" style="font-size:0.86em;padding:3px 12px">聲音：開</button>
                 <button class="btn desk-only" id="t-crt" style="font-size:0.86em;padding:3px 12px">懷舊螢幕：關</button>
                 <button class="btn desk-only hidden" id="t-full" style="font-size:0.86em;padding:3px 12px">全螢幕</button>
-                <button class="btn" id="t-intro" style="font-size:0.86em;padding:3px 12px">重看片頭</button>
                 <button class="btn" id="t-clear-btn" style="font-size:0.86em;padding:3px 12px">清除紀錄</button>
             </div>
             <div class="tver">版本 1.0　向早年的國產角色扮演遊戲致意<br>內容僅供體驗玩法，不能作為診療依據。病人皆為虛構。</div>
@@ -902,10 +908,10 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
 
             <h2>難度</h2>
             <div class="opt pick" id="opt-diff">
-                <button class="btn" data-diff="amateur">業餘<small>不必懂中醫。你是醫館的藥童，跟著師父看病、抓藥。每章三位新病人，一天一位，關鍵症狀會標出來，名詞點一下就有解釋，每一步都三選一；開錯藥只是好得慢，不會出事。</small></button>
-                <button class="btn on" data-diff="easy">入門<small>一輪約四、五十分鐘，每章三位新病人。問診項數多，師父會提點，看得到藥材功效，可套用成方。</small></button>
-                <button class="btn" data-diff="mid">進階<small>一輪約一個半小時，每章四、五位新病人。只有習醫章有提點；立業章起從類方加減選方。</small></button>
-                <button class="btn" data-diff="hard">專業<small>每章四、五位新病人。問診項數少，沒有提點，每一帖都一味一味自己配，對錯到醫案才揭曉。</small></button>
+                <button class="btn" data-diff="amateur">業餘<small>不必懂中醫。你是醫館的藥童，跟著師父看病、抓藥。習醫章三位，之後每章四位新病人，關鍵症狀會標出來，名詞點一下就有解釋，每一步都三選一；開錯藥只是好得慢，不會出事。</small></button>
+                <button class="btn on" data-diff="easy">入門<small>習醫章三位，之後每章五位新病人。問診項數多，師父會提點，看得到藥材功效，可套用成方。</small></button>
+                <button class="btn" data-diff="mid">進階<small>習醫章五位，之後每章七位新病人。只有習醫章有提點；立業章起從類方加減選方。</small></button>
+                <button class="btn" data-diff="hard">專業<small>習醫章五位，之後每章七位新病人。問診項數少，沒有提點，每一帖都一味一味自己配，對錯到醫案才揭曉。</small></button>
             </div>
             <div class="optinfo" id="opt-diff-info"></div>
 
@@ -1351,6 +1357,13 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
        "meridian": "心、肝、大腸",
        "use": "活血祛瘀，潤腸通便，止咳平喘"
       },
+      "chenpi": {
+       "name": "陳皮",
+       "q": "溫",
+       "flavor": "辛、苦",
+       "meridian": "脾、肺",
+       "use": "理氣健脾，燥濕化痰"
+      },
       "wuweizi": {
        "name": "五味子",
        "q": "溫",
@@ -1686,6 +1699,27 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
        "flavor": "甘、苦",
        "meridian": "心、肝、腎",
        "use": "滋陰補腎，養血，清熱涼血"
+      },
+      "binglang": {
+       "name": "檳榔",
+       "q": "溫",
+       "flavor": "苦、辛",
+       "meridian": "胃、大腸",
+       "use": "行氣消積，利水，殺蟲截瘧"
+      },
+      "caoguo": {
+       "name": "草果",
+       "q": "溫",
+       "flavor": "辛",
+       "meridian": "脾、胃",
+       "use": "燥濕溫中，除痰截瘧"
+      },
+      "dengxin": {
+       "name": "燈心草",
+       "q": "微寒",
+       "flavor": "甘、淡",
+       "meridian": "心、肺、小腸",
+       "use": "清心火，利小便"
       }
      },
      "FORMULAS": {
@@ -4217,6 +4251,83 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         "say": "芒硝最後放，再煮滾，一次喝完；有膿會瀉下膿，沒有膿會瀉下血",
         "q": "頓服之，有膿當下，如無膿，當下血。"
        }
+      },
+      "dayuan": {
+       "name": "達原飲",
+       "slots": {
+        "jun": [
+         "binglang"
+        ],
+        "chen": [
+         "houpo",
+         "caoguo"
+        ],
+        "zuo": [
+         "zhimu",
+         "shaoyao",
+         "huangqin"
+        ],
+        "shi": [
+         "shenggancao"
+        ]
+       },
+       "note": "開達膜原，辟穢化濁，治溫疫初起，邪伏膜原，先憎寒後發熱，日晡益甚，苔白如積粉。檳榔、厚朴、草果直達其巢穴；知母、芍藥、黃芩、甘草調和。邪溢三陽，照三陽加法加柴胡、羌活、乾葛。",
+       "plainNote": "專門對付藏在膜原的疫氣，把它從裡頭打散、透出來",
+       "ding": {
+        "g": "wu",
+        "say": "水一碗煎到八分，午後溫服",
+        "q": "右用水一鍾煎八分午後溫服。"
+       }
+      },
+      "yinchentang": {
+       "name": "茵陳湯",
+       "slots": {
+        "jun": [
+         "dahuang"
+        ],
+        "chen": [
+         "zhizi"
+        ],
+        "zuo": [
+         "yinchen"
+        ],
+        "shi": []
+       },
+       "note": "瀉熱退黃，治疫邪傳裡，遺熱下焦，小便不利，身目如金。藥與茵陳蒿湯相同，吳又可以大黃為君：「是以大黃為專功，山梔次之，茵陳又其次也」。",
+       "plainNote": "用大黃把胃裡的熱瀉掉，小便通了，黃就退",
+       "ding": {
+        "g": "jiangjian",
+        "say": "加幾片生薑同煎，溫服",
+        "q": "水薑煎服。"
+       }
+      },
+      "qingzao": {
+       "name": "清燥養榮湯",
+       "slots": {
+        "jun": [
+         "shengdi"
+        ],
+        "chen": [
+         "zhimu",
+         "gualougen",
+         "danggui"
+        ],
+        "zuo": [
+         "shaoyao",
+         "chenpi",
+         "dengxin"
+        ],
+        "shi": [
+         "shenggancao"
+        ]
+       },
+       "note": "清燥養陰，治溫疫屢下之後，重亡津液，兩目加澀，舌反枯乾，津不到咽，唇口燥裂。地黃汁、知母、天花粉、當歸、白芍養陰潤燥，陳皮理氣不膩，燈心清心。",
+       "plainNote": "病後連瀉了幾回，身子乾了，慢慢把津液養回來",
+       "ding": {
+        "g": "deng",
+        "say": "加燈心草同煎服",
+        "q": "加燈芯煎服"
+       }
       }
      },
      "PATTERNS": {
@@ -5465,6 +5576,110 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
        "formula": "dahuangmudan",
        "plain": "右下腹腫痛，按下去痛得厲害，一陣一陣發熱、出汗，又怕冷",
        "pian": "瘡癰腸癰浸淫病篇"
+      },
+      "wymoyuan": {
+       "name": "溫疫邪伏膜原",
+       "alias": "溫疫初起，先憎寒後發熱，日後但熱不寒，日晡益甚，脈不浮不沉而數，舌上白苔如積粉",
+       "bagang": [
+        "半表半裡",
+        "熱",
+        "實"
+       ],
+       "law": "開達膜原，辟穢化濁",
+       "formula": "dayuan",
+       "plain": "先發冷、後發熱，傍晚燒得更厲害，舌苔白厚得像抹了一層粉",
+       "pian": "溫疫論"
+      },
+      "wyshaoyang": {
+       "name": "溫疫膜原熱溢少陽",
+       "alias": "邪伏膜原，熱溢少陽：脅痛耳聾，寒熱嘔而口苦",
+       "bagang": [
+        "半表半裡",
+        "熱",
+        "實"
+       ],
+       "law": "開達膜原，兼和少陽",
+       "formula": "dayuan",
+       "plain": "發冷發熱，兩脅痛、耳朵悶，嘴裡苦、想吐，舌苔白厚",
+       "pian": "溫疫論"
+      },
+      "wytaiyang": {
+       "name": "溫疫膜原熱溢太陽",
+       "alias": "邪伏膜原，熱溢太陽：腰背項痛",
+       "bagang": [
+        "半表半裡",
+        "熱",
+        "實"
+       ],
+       "law": "開達膜原，兼散太陽",
+       "formula": "dayuan",
+       "plain": "發冷發熱，腰背、後頸痛得厲害，舌苔白厚",
+       "pian": "溫疫論"
+      },
+      "wyfenchuan": {
+       "name": "溫疫表裡分傳",
+       "alias": "舌根漸黃至中央，邪漸入胃；三陽證仍在，又有裡證",
+       "bagang": [
+        "半表半裡",
+        "熱",
+        "實"
+       ],
+       "law": "表裡分消",
+       "formula": "dayuan",
+       "plain": "舌苔從根部開始變黃，頭身痛、脅痛還在，肚子也脹悶起來",
+       "pian": "溫疫論"
+      },
+      "wysanman": {
+       "name": "溫疫熱邪散漫",
+       "alias": "膜原之邪已潰，熱浮於經：脈長洪而數，大渴復大汗，通身發熱",
+       "bagang": [
+        "裡",
+        "熱",
+        "實"
+       ],
+       "law": "辛涼解散",
+       "formula": "baihu",
+       "plain": "全身發燙，大汗大渴，脈又大又快",
+       "pian": "溫疫論"
+      },
+      "wychuanwei": {
+       "name": "溫疫邪毒傳胃",
+       "alias": "舌白轉黃，繼而通舌變黑生刺，鼻如煙煤，胸膈滿痛，大渴煩躁",
+       "bagang": [
+        "裡",
+        "熱",
+        "實"
+       ],
+       "law": "急下逐邪",
+       "formula": "chengqi",
+       "plain": "舌頭從黃變黑、起刺，鼻孔黑得像煙燻，肚子脹痛，又煩又渴",
+       "pian": "溫疫論"
+      },
+      "wyhuang": {
+       "name": "溫疫發黃",
+       "alias": "疫邪傳裡，遺熱下焦，小便不利，身目如金",
+       "bagang": [
+        "裡",
+        "熱",
+        "實"
+       ],
+       "law": "瀉熱退黃",
+       "formula": "yinchentang",
+       "plain": "全身和眼白黃得像金子，小便不通",
+       "pian": "溫疫論"
+      },
+      "wywangyin": {
+       "name": "溫疫數下亡陰",
+       "alias": "下證屢下之後，兩目加澀，舌反枯乾，津不到咽，唇口燥裂",
+       "bagang": [
+        "裡",
+        "熱",
+        "虛"
+       ],
+       "law": "清燥養榮",
+       "formula": "qingzao",
+       "plain": "連瀉了幾回之後，眼睛乾澀，舌頭乾枯，嘴唇裂開",
+       "pian": "溫疫論"
       }
      },
      "OUTCOME": {
@@ -8390,6 +8605,251 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         "r": "none",
         "t": "藥吃了，右下腹照樣腫痛，熱一陣一陣。"
        }
+      },
+      "wymoyuan": {
+       "dayuan": {
+        "r": "cured",
+        "t": "午後服了一帖，夜裡出了一身透汗，熱退了；第二天看舌頭，那層白粉似的苔退了大半。",
+        "q": "此邪不在經，汗之徒傷表氣，熱亦不減，又不可下，此邪不在裏，下之徒傷胃氣，其渴愈甚，宜達原飲。"
+       },
+       "sanxiao": {
+        "r": "better",
+        "t": "熱退了些，可是他還沒有裡證，大黃下了兩回，人有點虛。"
+       },
+       "mahuang": {
+        "r": "worse",
+        "t": "發了一身汗，熱一點也沒退，人倒更虛了。這不是傷寒表證，汗不得：「汗之徒傷表氣，熱亦不減」。"
+       },
+       "guizhi": {
+        "r": "none",
+        "t": "出了點汗，熱照舊，傍晚又燒起來。"
+       },
+       "baihu": {
+        "r": "none",
+        "t": "清了點熱，隔天傍晚又燒起來，舌上的白苔一點沒退，像是揚湯止沸。"
+       },
+       "chengqi": {
+        "r": "worse",
+        "t": "下了一回，熱沒退，渴得更厲害，人也虛了。邪還不在裡：「下之徒傷胃氣，其渴愈甚」。"
+       },
+       "xiaochaihu": {
+        "r": "better",
+        "t": "寒熱稍緩，可是傍晚還是燒，舌苔照樣白厚。"
+       },
+       "other": {
+        "r": "none",
+        "t": "藥吃了幾帖，傍晚照樣燒起來，舌苔還是白厚。"
+       }
+      },
+      "wyshaoyang": {
+       "dayuan": {
+        "r": "cured",
+        "t": "照三陽加法加了柴胡，兩帖下去，脅痛、口苦退了，熱也退了。",
+        "q": "如脅痛耳聾，寒熱嘔而口苦，此邪熱溢於少陽經也，〔本方加柴胡一錢〕"
+       },
+       "sanxiao": {
+        "r": "better",
+        "t": "熱退了些，可是他還沒有裡證，三消飲攻得太多，人有點虛。"
+       },
+       "xiaochaihu": {
+        "r": "better",
+        "t": "口苦、想吐好些了，傍晚還是燒，舌上的白苔沒退。伏在膜原的邪沒動。"
+       },
+       "mahuang": {
+        "r": "worse",
+        "t": "發了一身汗，熱一點也沒退，人倒更虛了。這不是傷寒表證，汗不得：「汗之徒傷表氣，熱亦不減」。"
+       },
+       "baihu": {
+        "r": "none",
+        "t": "清了點熱，脅痛和口苦都沒動，傍晚照樣燒。"
+       },
+       "chengqi": {
+        "r": "worse",
+        "t": "下了一回，熱沒退，人反而虛了，嘔得更厲害。"
+       },
+       "other": {
+        "r": "none",
+        "t": "藥吃了幾帖，還是一冷一熱，脅下痛，嘴裡苦。"
+       }
+      },
+      "wytaiyang": {
+       "dayuan": {
+        "r": "cured",
+        "t": "照三陽加法加了羌活，一帖下去，腰背鬆了，夜裡汗出熱退。",
+        "q": "如腰背項痛，此邪熱溢於太陽經也，〔本方加羌活一錢〕"
+       },
+       "sanxiao": {
+        "r": "better",
+        "t": "腰背痛好了，熱也退了些；他沒有裡證，大黃多下了兩回，人有點虛。"
+       },
+       "mahuang": {
+        "r": "worse",
+        "t": "汗一出，頸背鬆了一點，熱卻更高了。這不是傷寒，汗不得。"
+       },
+       "gegen": {
+        "r": "worse",
+        "t": "發了一身汗，背上鬆了些，熱卻一點沒退，傍晚燒得更兇。"
+       },
+       "baihu": {
+        "r": "none",
+        "t": "清了點熱，腰背照樣痛，傍晚照樣燒。"
+       },
+       "chengqi": {
+        "r": "worse",
+        "t": "下了一回，熱沒退，人虛了，腰背反而更沉。"
+       },
+       "other": {
+        "r": "none",
+        "t": "藥吃了幾帖，腰背還是痛，傍晚還是燒。"
+       }
+      },
+      "wyfenchuan": {
+       "dayuan": {
+        "r": "cured",
+        "t": "三陽加法都加上，又加了大黃，正是三消飲。下了兩回，肚子鬆了，頭身也不痛了，熱一天比一天退。",
+        "q": "舌根漸黃至中央，乃邪漸入胃，設有三陽現證，用達原飲，三陽加法，因有裏證，復加大黃，名三消飲"
+       },
+       "sanxiao": {
+        "r": "cured",
+        "t": "三消飲下去，下了兩回，肚子鬆了，頭身也不痛了，熱一天比一天退。",
+        "q": "舌根漸黃至中央，乃邪漸入胃，設有三陽現證，用達原飲，三陽加法，因有裏證，復加大黃，名三消飲"
+       },
+       "chengqi": {
+        "r": "better",
+        "t": "下了之後肚子鬆了，可是頭身還痛，膜原還有餘結，熱只退了一半。"
+       },
+       "xiaochaihu": {
+        "r": "none",
+        "t": "寒熱略緩，肚子照樣脹，舌苔越來越黃。"
+       },
+       "baihu": {
+        "r": "none",
+        "t": "清了點熱，舌苔照樣往中間黃上來，肚子更脹。"
+       },
+       "mahuang": {
+        "r": "worse",
+        "t": "發了汗，熱更高，舌苔一夜之間黃到了舌尖，人煩躁起來。"
+       },
+       "other": {
+        "r": "none",
+        "t": "藥吃了幾帖，舌苔越來越黃，肚子越來越脹。"
+       }
+      },
+      "wysanman": {
+       "baihu": {
+        "r": "cured",
+        "t": "一帖白虎湯，夜裡出了一身汗，熱退了，渴也止了。",
+        "q": "瘟疫脈長洪而數，大渴復大汗，通身發熱，宜白虎湯。"
+       },
+       "baihurenshen": {
+        "r": "better",
+        "t": "熱退了，渴也輕了，只是人參補得早了些，胸口有點悶。"
+       },
+       "dayuan": {
+        "r": "better",
+        "t": "邪已經離了膜原，達原飲力在破結，熱退得慢。"
+       },
+       "chengqi": {
+        "r": "worse",
+        "t": "沒有裡結就下，熱沒退，人更虛，汗更多。"
+       },
+       "mahuang": {
+        "r": "worse",
+        "t": "本就大汗，又發汗，人虛得站不住，熱更高。"
+       },
+       "other": {
+        "r": "none",
+        "t": "藥吃了幾帖，還是大汗大渴，渾身發燙。"
+       }
+      },
+      "wychuanwei": {
+       "chengqi": {
+        "r": "cured",
+        "t": "急煎大承氣湯，傍晚大下，到了半夜熱就退了；第二天早上，舌上的黑苔和鼻孔的煙黑都不見了。",
+        "q": "通舌變黑生刺，鼻如煙煤，此邪毒最重，復瘀到胃，急投大承氣湯，傍晚大下，至夜半熱退"
+       },
+       "xiaochengqi": {
+        "r": "better",
+        "t": "下了一回，熱退了些，舌上的黑苔還在，藥力還不夠。"
+       },
+       "tiaowei": {
+        "r": "better",
+        "t": "下了一回，熱稍退，肚子還是脹痛。"
+       },
+       "sanxiao": {
+        "r": "better",
+        "t": "下了兩回，熱退了些；邪毒已經到胃，該用大承氣，力量還差一截。"
+       },
+       "dayuan": {
+        "r": "none",
+        "t": "邪毒已經到了胃，達原飲管不到，舌苔越來越黑。"
+       },
+       "baihu": {
+        "r": "worse",
+        "t": "大寒的藥一下，邪毒反被壓住，脈越來越細，人昏沉起來。白虎湯沒有逐邪的力量。"
+       },
+       "mahuang": {
+        "r": "worse",
+        "t": "發了汗，津液更乾，舌上的刺更多，說起胡話。"
+       },
+       "other": {
+        "r": "none",
+        "t": "藥吃了幾帖，舌苔越來越黑，人越來越煩躁。"
+       }
+      },
+      "wyhuang": {
+       "yinchentang": {
+        "r": "cured",
+        "t": "大黃為君，下了兩回，小便跟著通了，顏色深紅，身上的黃一天一天退。",
+        "q": "發黃疸疫邪傳裏，遺熱下焦，小便不利，邪無輸泄，經氣鬱滯，其傳為疸，身目如金者，宜茵陳湯。"
+       },
+       "yinchenhao": {
+        "r": "better",
+        "t": "黃退了一些，小便也多了點。吳又可說這病「大黃為專功」，茵陳為君，力量偏了。"
+       },
+       "wuling": {
+        "r": "none",
+        "t": "小便沒通，黃也沒退。「或用茵陳五苓，不惟不能退黃，小便間亦難利」。"
+       },
+       "chengqi": {
+        "r": "better",
+        "t": "下了之後肚子鬆了，黃退了一點，小便還是不順。"
+       },
+       "mahuang": {
+        "r": "worse",
+        "t": "發了汗，熱更鬱，黃得更深。"
+       },
+       "other": {
+        "r": "none",
+        "t": "藥吃了幾帖，身上還是黃，小便還是不通。"
+       }
+      },
+      "wywangyin": {
+       "qingzao": {
+        "r": "cured",
+        "t": "清燥養榮湯喝了幾天，嘴唇不裂了，舌上潤了，眼睛也不澀了。",
+        "q": "下證以邪未盡，不得已而數下之，間有兩目加澀，舌反枯乾，津不到咽，唇口燥裂，緣其人所稟陽臟，素多火而陰虧者，今重亡津液，宜清燥養榮湯"
+       },
+       "chengqi": {
+        "r": "worse",
+        "t": "又下了一次，津液更乾，嘴唇裂得出血，人瘦了一圈。"
+       },
+       "baihurenshen": {
+        "r": "none",
+        "t": "清了點熱，可是陰沒養回來，嘴唇照樣裂。疫後養陰，忌投參朮。"
+       },
+       "zhuyeshigao": {
+        "r": "better",
+        "t": "口乾好了些，唇口還是燥，眼睛還澀。"
+       },
+       "mahuang": {
+        "r": "worse",
+        "t": "津液本就虧了，又發汗，人乾得說不出話。"
+       },
+       "other": {
+        "r": "none",
+        "t": "藥吃了幾帖，嘴唇還是裂，舌頭還是乾。"
+       }
       }
      },
      "CASES": [
@@ -9372,7 +9832,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
        "id": "ma",
        "pattern": "zhongfengchuan",
        "name": "說書老馬",
-       "type": "茶館說書的先生　話多",
+       "type": "茶樓說書的老先生　話多",
        "img": "49fc1c80-551e-4cdd-9fb7-e6925a598c71.png",
        "face": "p-ma",
        "trust": 55,
@@ -9382,7 +9842,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         "listen",
         "pulse"
        ],
-       "intro": "茶館說書的老馬素來有點喘。前幾天著涼，鄰居說吃點瀉藥把寒氣瀉掉，他照著吃了。寒氣沒瀉掉，喘倒更明顯了，說書說不到半段就得停下來喘口氣。",
+       "intro": "茶樓說書的老馬素來有點喘。前幾天著涼，鄰居說吃點瀉藥把寒氣瀉掉，他照著吃了。寒氣沒瀉掉，喘倒更明顯了，說書說不到半段就得停下來喘口氣。",
        "a": {
         "look": "面色微白，舌淡紅，苔薄白。",
         "listen": "說話時微微地喘，喘得不急。",
@@ -9406,10 +9866,10 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         "diet_stool": "大便正常了。",
         "pulse_deep": "輕輕就摸到，軟軟的。"
        },
-       "thanks": "老馬在茶館開講新的段子，說的是一位大夫一帖藥治好了說書人的喘。",
-       "angry": "茶館掌櫃說，老馬喘得說不了書，換了別的先生。",
+       "thanks": "老馬在茶樓開講新的段子，說的是一位大夫一帖藥治好了說書人的喘。",
+       "angry": "茶樓掌櫃說，老馬喘得說不了書，台子交給了年輕的柏先生。",
        "_review": "已審",
-       "_note": "2026-11-22 Claude 起草（補病例第四批），待佑彥審；證、方、各方結果都是新起草的；立繪還沒畫",
+       "_note": "2026-11-22 Claude 起草（補病例第四批），待佑彥審；證、方、各方結果都是新起草的；立繪還沒畫；2026-11-30 佑彥：老馬與柏先生是同一間茶樓的前後輩，茶館統一改茶樓",
        "card": "有氣喘老毛病的人，感冒要及早處理，不要亂吃瀉藥。喘到說不完一句話，要立刻就醫。"
       },
       {
@@ -9812,7 +10272,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
        "id": "liu6",
        "pattern": "shuire",
        "name": "跑堂小六",
-       "type": "茶館的跑堂　嘴甜",
+       "type": "茶樓的跑堂　嘴甜",
        "img": "49fc1c80-551e-4cdd-9fb7-e6925a598c71.png",
        "face": "p-xiaoliu",
        "trust": 55,
@@ -9822,7 +10282,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         "diet",
         "sleep"
        ],
-       "intro": "茶館跑堂的小六發熱了幾天，一直想喝水，喝了又尿不出來，小肚子脹得難受，夜裡心煩得睡不著。",
+       "intro": "茶樓跑堂的小六發熱了幾天，一直想喝水，喝了又尿不出來，小肚子脹得難受，夜裡心煩得睡不著。",
        "a": {
         "look": "面色微紅，舌紅，苔少。",
         "listen": "聲音有點沙。",
@@ -9846,10 +10306,10 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         "diet_stool": "大便正常，小便少而澀。",
         "pulse_deep": "細細的，跳得快。"
        },
-       "thanks": "小六每回我去茶館，都替我留靠窗的位子，茶也泡得特別濃。",
-       "angry": "茶館掌櫃說，小六尿不出來，熱也不退，只好回家躺著。",
+       "thanks": "小六每回我去茶樓，都替我留靠窗的位子，茶也泡得特別濃。",
+       "angry": "茶樓掌櫃說，小六尿不出來，熱也不退，只好回家躺著。",
        "_review": "已審",
-       "_note": "2026-11-22 Claude 起草（補病例第四批），待佑彥審；證、方、各方結果都是新起草的；立繪還沒畫",
+       "_note": "2026-11-22 Claude 起草（補病例第四批），待佑彥審；證、方、各方結果都是新起草的；立繪還沒畫；2026-11-30 佑彥：老馬與柏先生是同一間茶樓的前後輩，茶館統一改茶樓",
        "card": "平時要多喝水、別憋尿。小便灼痛、帶血或發燒，要就醫檢查是不是泌尿道感染。"
       },
       {
@@ -12931,6 +13391,816 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
        "card": "肚子痛從肚臍周圍移到右下腹、按了更痛、發燒，可能是盲腸炎（闌尾炎），會破裂，要立刻就醫，不要自己吃瀉藥。",
        "_review": "已審",
        "_note": "2026-11-29 Claude 起草（金匱第一批）；2026-11-29 佑彥審過：病例都可以；乾地黃另加新藥；腸癰、胸痹列為危重"
+      },
+      {
+       "id": "mengda",
+       "pattern": "shi",
+       "name": "趕車的孟大",
+       "type": "城外趕牛車的　嗓門大",
+       "img": "4e97f3aa-3216-4b4b-a68b-df7624c77c9c.png",
+       "face": "p-mengda",
+       "trust": 50,
+       "lv": 3,
+       "keyQ": [
+        "sweat",
+        "pulse",
+        "chill"
+       ],
+       "intro": "城外趕牛車的孟大，前天替人運柴，在北風裡凍了一整天。昨夜發起燒來，今早是他媳婦扶著進門的，兩床被子裹在身上還在抖。",
+       "a": {
+        "look": "面色青白，舌淡紅，苔薄白。",
+        "listen": "鼻塞，說話甕聲甕氣，呼吸有點粗。",
+        "chill": "冷得牙齒打顫，身上摸著卻燙。",
+        "sweat": "一滴汗也沒有，皮膚乾乾的。",
+        "pain": "頭痛，腰背和全身骨節都痛，像被車輪輾過。",
+        "chest": "胸口有點悶，喘氣不太順。",
+        "thirst": "不渴。",
+        "diet": "不想吃，二便還正常。",
+        "sleep": "痛得一夜翻來覆去。",
+        "pulse": "脈浮而緊。",
+        "palp": "肚子軟，按著不痛。"
+       },
+       "fu": {
+        "chill_alt": "冷和熱是一起的，一直冷，身上又燙。",
+        "chill_cover": "被子蓋了兩床，還是冷。",
+        "sweat_wind": "沒出汗，門一開風進來就縮成一團。",
+        "sweat_where": "哪裡都沒有汗。",
+        "pain_neck": "後頸也僵，背也痛。",
+        "thirst_temp": "要喝也喝熱的。",
+        "diet_stool": "大便正常。",
+        "pulse_deep": "輕輕一按就摸到，繃得緊緊的；重按反而沒那麼明顯。"
+       },
+       "thanks": "孟大趕著牛車來，車上是一車劈好的柴，說這個冬天醫館的灶不必愁了。",
+       "angry": "孟大的媳婦說，他燒了好幾天，越治越重，牛車也停在院子裡生了灰。",
+       "card": "受寒發燒時先保暖、喝熱湯、早點休息。燒一直不退、喘不過氣，要盡快就醫。",
+       "cue": "裹著兩床被子還在發抖，一滴汗也沒有。",
+       "_review": "已審",
+       "_note": "2026-11-30 Claude 起草（寒疫，時疫插章）；證、方、各方結果沿用已審的證；2026-11-30 佑彥審過"
+      },
+      {
+       "id": "xiongda",
+       "pattern": "qinglong",
+       "name": "搬貨的熊大個",
+       "type": "碼頭搬貨的　力氣大",
+       "img": "4e97f3aa-3216-4b4b-a68b-df7624c77c9c.png",
+       "face": "p-xiongda",
+       "trust": 50,
+       "lv": 3,
+       "keyQ": [
+        "sweat",
+        "sleep",
+        "pulse"
+       ],
+       "intro": "碼頭搬貨的熊大個，人高馬大，從來不生病。這回村裡起了疫，他回去看了爹娘一趟，回來就倒了。工友說他昨夜扯著衣領在屋裡轉，說身上冷、心裡卻燒得慌。",
+       "a": {
+        "look": "面色發紅，舌尖紅，苔薄白。",
+        "listen": "聲音宏亮，喘氣粗。",
+        "chill": "很怕冷，裹著棉襖還打顫，身上卻燙手。",
+        "sweat": "一點汗都沒有。",
+        "pain": "頭痛，全身痠痛，像搬了三天三夜的貨。",
+        "chest": "胸口悶，心裡煩得坐不住。",
+        "thirst": "口乾，想喝水。",
+        "diet": "吃不下，二便還正常。",
+        "sleep": "煩得一夜沒睡，躺也不是、坐也不是。",
+        "pulse": "脈浮緊，按著有力。",
+        "palp": "肚子軟，按著不痛。"
+       },
+       "fu": {
+        "chill_alt": "冷熱是一起的，沒有一陣一陣。",
+        "chill_cover": "蓋了被子還是冷，可是心裡燥，想把被子掀了。",
+        "sweat_wind": "沒有汗，風一吹就縮起來。",
+        "sweat_where": "哪裡都沒有汗。",
+        "pain_neck": "後頸也痛，但不是僵。",
+        "thirst_temp": "想喝涼的。",
+        "diet_stool": "大便正常。",
+        "pulse_deep": "輕輕就摸到，繃得緊，很有力。"
+       },
+       "thanks": "熊大個扛來一口大水缸，說疫裡煎藥用水多，往後就擺在灶邊。",
+       "angry": "碼頭的人說，熊大個燒得把屋裡的東西都摔了，誰也攔不住。",
+       "card": "受寒後高燒又煩躁，身體反應很強，要好好休息、補充水分。這類方子藥力猛，一定要由醫師開，不能自己抓。",
+       "cue": "燒得滿臉通紅，扯著衣領喊心裡煩，卻一滴汗也沒有。",
+       "_review": "已審",
+       "_note": "2026-11-30 Claude 起草（寒疫，時疫插章）；證、方、各方結果沿用已審的證；2026-11-30 佑彥審過"
+      },
+      {
+       "id": "jiangxian",
+       "pattern": "xiangqiang",
+       "name": "村塾的姜先生",
+       "type": "城外村塾的教書先生　拘謹",
+       "img": "3247410f-91ee-4a52-b562-2f239da71268.png",
+       "face": "p-jiangxian",
+       "trust": 50,
+       "lv": 3,
+       "keyQ": [
+        "pain",
+        "sweat",
+        "pulse"
+       ],
+       "intro": "城外村塾的姜先生，學生一個一個病倒，塾裡只剩他一個人。他自己也在冷風裡守了兩天門，今早脖子僵得轉不過來，是歪著頭走進門的。",
+       "a": {
+        "look": "面色微青，舌淡紅，苔薄白。",
+        "listen": "聲音如常，偶爾打噴嚏。",
+        "chill": "怕風，有點怕冷，身上微微發熱。",
+        "sweat": "一點汗都沒有。",
+        "pain": "後頸到背上一整片僵硬，低頭抬頭都難，頭也痛。",
+        "chest": "胸口不悶。",
+        "thirst": "不渴。",
+        "diet": "胃口還可以，二便正常。",
+        "sleep": "脖子僵得躺下就痛，睡不好。",
+        "pulse": "脈浮而緊。",
+        "palp": "肚子軟，按著不痛。"
+       },
+       "fu": {
+        "chill_alt": "冷熱是一起的。",
+        "chill_cover": "蓋了被子好一點，一吹風又縮起來。",
+        "sweat_wind": "沒出汗，一吹風就難受。",
+        "sweat_where": "哪裡都沒有汗。",
+        "pain_neck": "後頸和背繃得像木板，這是最難受的。",
+        "thirst_temp": "要喝也喝熱的。",
+        "diet_stool": "大便正常。",
+        "pulse_deep": "輕輕就摸到，繃得緊；重按反而沒那麼明顯。"
+       },
+       "thanks": "姜先生寫了一幅字送來，寫的是「醫者，意也」。他說塾裡的孩子又回來唸書了。",
+       "angry": "姜先生託學生帶話，說脖子還是僵著，塾也只好先關了。",
+       "card": "天冷出門護住後頸。頸背僵硬時可以熱敷，慢慢轉動肩頸，不要用力扳。",
+       "cue": "歪著脖子進門，頸背僵得轉不過來，頭也痛。",
+       "_review": "已審",
+       "_note": "2026-11-30 Claude 起草（寒疫，時疫插章）；證、方、各方結果沿用已審的證；2026-11-30 佑彥審過"
+      },
+      {
+       "id": "tangsao",
+       "pattern": "jinshang",
+       "name": "賣湯圓的湯嫂",
+       "type": "街口賣湯圓的　爽快",
+       "img": "4e97f3aa-3216-4b4b-a68b-df7624c77c9c.png",
+       "face": "p-tangsao",
+       "trust": 50,
+       "lv": 3,
+       "keyQ": [
+        "thirst",
+        "sweat",
+        "pulse"
+       ],
+       "intro": "街口賣湯圓的湯嫂，發熱了三四天。前天自己抓了發汗的藥，汗是出了，從此汗就沒停過。她端著水碗進門，說一路上已經喝了三碗。",
+       "a": {
+        "look": "面色紅，舌紅，苔黃而乾。",
+        "listen": "聲音有點沙啞。",
+        "chill": "身上很熱，背上卻微微有點發冷。",
+        "sweat": "汗一直冒，衣裳濕了又乾、乾了又濕。",
+        "pain": "頭有點痛。",
+        "chest": "心裡煩。",
+        "thirst": "渴得厲害，喝多少都不夠。",
+        "diet": "不太想吃，小便黃。",
+        "sleep": "煩熱，睡不著。",
+        "pulse": "脈洪大，按下去有點空。",
+        "palp": "肚子軟，不痛。"
+       },
+       "fu": {
+        "chill_alt": "一直熱，只有背上一點冷。",
+        "chill_cover": "不想蓋，背上冷的時候才蓋一下。",
+        "sweat_wind": "出汗也不怕風。",
+        "sweat_where": "全身都是汗。",
+        "pain_neck": "後頸不僵。",
+        "thirst_temp": "想喝冷的，喝多少都不夠。",
+        "diet_stool": "大便正常，小便黃。",
+        "pulse_deep": "輕按很大，重按有點空。"
+       },
+       "thanks": "湯嫂端來一大鍋熱湯圓，說是給疫裡守夜的人當宵夜。",
+       "angry": "街口的人說，湯嫂渴得一直喝水，攤子好幾天沒出。",
+       "card": "發燒時多補充水分。大汗不止、口渴得厲害、頭暈，要盡快就醫，不要再自己吃發汗的藥。",
+       "cue": "大汗淋漓，一碗接一碗喝水，還喊渴。",
+       "_review": "已審",
+       "_note": "2026-11-30 Claude 起草（寒疫，時疫插章）；證、方、各方結果沿用已審的證；2026-11-30 佑彥審過"
+      },
+      {
+       "id": "nibao",
+       "pattern": "fu",
+       "name": "倪保長",
+       "type": "城外村子的保長　好強",
+       "img": "3247410f-91ee-4a52-b562-2f239da71268.png",
+       "face": "p-nibao",
+       "trust": 50,
+       "lv": 3,
+       "keyQ": [
+        "diet",
+        "pain",
+        "pulse"
+       ],
+       "intro": "城外村子的倪保長，村裡起疫，他挨家挨戶點人頭、分米糧，自己硬撐著不肯躺下。熱了七八天，今早是兩個兒子用門板抬來的，嘴裡還在唸著誰家幾口人。",
+       "a": {
+        "look": "面色潮紅。舌苔黃厚而乾，中間焦黃起刺。",
+        "listen": "語聲重濁，時而胡言亂語，口氣穢臭。",
+        "chill": "不怕冷，只怕熱，午後熱得更厲害。",
+        "sweat": "手心腳心不停地出汗。",
+        "pain": "肚子脹得像鼓，按下去又硬又痛。",
+        "chest": "胸口還好，脹都在肚子。",
+        "thirst": "口乾舌燥。",
+        "diet": "吃不下。已經六天沒有解大便，小便又少又黃。",
+        "sleep": "夜裡煩躁不安，說胡話。",
+        "pulse": "脈沉實有力。",
+        "palp": "肚臍四周又硬又滿，一按就痛得叫出來。"
+       },
+       "fu": {
+        "chill_alt": "一直是熱，下午到傍晚最厲害。",
+        "chill_cover": "不冷，蓋被反而煩。",
+        "sweat_wind": "不怕風。",
+        "sweat_where": "身上汗不多，手心腳心一直濕濕的。",
+        "pain_neck": "後頸不緊。",
+        "thirst_temp": "想喝冷水。",
+        "diet_stool": "六天沒解了，之前解的也是又乾又硬的小粒。",
+        "pulse_deep": "要按下去才清楚，按到底還很有力。"
+       },
+       "thanks": "倪保長病好後，帶著全村的人來，在醫館門口放了一串鞭炮。",
+       "angry": "倪保長的兒子說，爹的肚子越脹越硬，村裡的事也沒人管了。",
+       "card": "發燒時更要多喝水、吃好消化的東西。肚子脹硬劇痛、好幾天沒排便又發燒，要趕快就醫，不要自己吃瀉藥。",
+       "cue": "熱了七八天，說著胡話，肚子脹得像鼓。",
+       "_review": "已審",
+       "_note": "2026-11-30 Claude 起草（寒疫，時疫插章）；證、方、各方結果沿用已審的證；2026-11-30 佑彥審過"
+      },
+      {
+       "id": "zoujie",
+       "pattern": "shaoyang",
+       "name": "織蓆的鄒姐",
+       "type": "城外織草蓆的　細心",
+       "img": "3247410f-91ee-4a52-b562-2f239da71268.png",
+       "face": "p-zoujie",
+       "trust": 50,
+       "lv": 3,
+       "keyQ": [
+        "chill",
+        "pain",
+        "pulse"
+       ],
+       "intro": "城外織草蓆的鄒姐，病了五六天，起初也是怕冷發熱。這兩天變得一陣冷、一陣熱，嘴裡苦，聞到飯味就想吐，蓆子織了一半擱著。",
+       "a": {
+        "look": "面色微黃，舌苔薄白。",
+        "listen": "聲音低，說幾句就嘆氣。",
+        "chill": "一陣怕冷，過一會兒又發熱，一天來回好幾次。",
+        "sweat": "沒怎麼出汗。",
+        "pain": "兩邊脅下脹悶，像被頂住。",
+        "chest": "胸脅脹滿，按著更悶。",
+        "thirst": "嘴裡發苦，喉嚨乾。",
+        "diet": "什麼都不想吃，聞到飯菜就想吐。二便還正常。",
+        "sleep": "心裡煩，睡不安穩，起身時頭暈。",
+        "pulse": "脈弦細。",
+        "palp": "肚子軟，按到兩脅下面會脹痛。"
+       },
+       "fu": {
+        "chill_alt": "冷完了熱，熱完了又冷，一天好幾回。",
+        "chill_cover": "冷的時候加衣服沒多大用，等它過去就熱起來。",
+        "sweat_wind": "不太出汗，也說不上怕風。",
+        "sweat_where": "沒什麼汗。",
+        "pain_neck": "後頸還好，頭有點痛。",
+        "thirst_temp": "嘴裡苦，喝什麼都苦。",
+        "diet_stool": "大便還算正常。",
+        "pulse_deep": "脈細細的，按著像按在琴弦上。"
+       },
+       "thanks": "鄒姐織了一張新蓆子送來，說給醫館的病床換上。",
+       "angry": "鄒姐託人帶話，說吃了藥還是一冷一熱，蓆子也織不下去了。",
+       "card": "感冒拖了好幾天沒好，好好睡覺、吃清淡的。一直反覆發燒，要找醫師看看。",
+       "cue": "一陣冷一陣熱，嘴裡發苦，什麼都吃不下。",
+       "_review": "已審",
+       "_note": "2026-11-30 Claude 起草（寒疫，時疫插章）；證、方、各方結果沿用已審的證；2026-11-30 佑彥審過"
+      },
+      {
+       "id": "xiaoqiao",
+       "pattern": "yin",
+       "name": "放牛的小喬",
+       "type": "城外替人放牛的少年　怕生",
+       "img": "3247410f-91ee-4a52-b562-2f239da71268.png",
+       "face": "p-xiaoqiao",
+       "trust": 50,
+       "lv": 3,
+       "keyQ": [
+        "diet",
+        "pain",
+        "pulse"
+       ],
+       "intro": "城外替人放牛的小喬，十五六歲。村裡人病了，他沒人管飯，餓了就喝溪裡的冷水、啃冷饃。這幾天肚子痛、拉稀，吐了兩回，是牛主人看不過去，把他送來的。",
+       "a": {
+        "look": "面色萎黃。舌淡，苔白滑。",
+        "listen": "說話有氣無力。",
+        "chill": "身上不發熱。手腳偏涼，肚子怕冷。",
+        "sweat": "沒有特別出汗。",
+        "pain": "肚子脹，一陣一陣隱隱作痛。按著或拿熱的敷著就舒服一些。",
+        "chest": "胸口不悶，脹的是肚子。",
+        "thirst": "不渴。",
+        "diet": "吃不下，吃了想吐。一天拉四五回，稀得像水。",
+        "sleep": "人很倦，只想躺著。",
+        "pulse": "脈沉遲無力。",
+        "palp": "肚子軟軟的，按下去反而舒服。"
+       },
+       "fu": {
+        "chill_alt": "不發熱，只是一直覺得肚子和手腳涼。",
+        "chill_cover": "蓋上被子、抱著熱的東西就舒服多了。",
+        "sweat_wind": "沒什麼汗。",
+        "sweat_where": "沒有出汗。",
+        "pain_neck": "後頸不緊。",
+        "thirst_temp": "不想喝，要喝也只喝熱的。",
+        "diet_stool": "稀得像水，一天四五回，沒什麼臭味。",
+        "pulse_deep": "輕按摸不到，要按下去才有，慢慢的，沒力氣。"
+       },
+       "thanks": "小喬牽著牛來，說牛主人讓他每天早上給醫館送一桶新擠的牛奶。",
+       "angry": "牛主人說，小喬拉得站不起來，牛也沒人放了。",
+       "card": "腸胃怕冷的人，少喝冷水、少吃生冷。拉肚子時喝些溫米湯補水，拉到頭暈口乾要就醫。",
+       "cue": "捂著肚子，上吐下瀉，手腳涼涼的。",
+       "_review": "已審",
+       "_note": "2026-11-30 Claude 起草（寒疫，時疫插章）；證、方、各方結果沿用已審的證；2026-11-30 佑彥審過"
+      },
+      {
+       "id": "weigong",
+       "pattern": "lianggan",
+       "name": "衛老太公",
+       "type": "城外村子最老的老人　安靜",
+       "img": "3247410f-91ee-4a52-b562-2f239da71268.png",
+       "face": "p-weigong",
+       "trust": 50,
+       "lv": 3,
+       "keyQ": [
+        "chill",
+        "sleep",
+        "pulse"
+       ],
+       "intro": "衛老太公八十了，是村裡最老的人。疫一起，他說自己活夠了，不肯讓孫子揹出門。這兩天怕冷、身上發熱，整天昏昏沉沉，孫子才硬把他揹了來。",
+       "a": {
+        "look": "面色晦暗發白，舌淡，苔白。",
+        "listen": "聲音低，說兩句就停。",
+        "chill": "很怕冷，身上卻有點熱。",
+        "sweat": "沒有汗。",
+        "pain": "頭有點痛，身上痠。",
+        "chest": "胸口不悶。",
+        "thirst": "不渴。",
+        "diet": "吃得少，二便還正常。",
+        "sleep": "整天想睡，叫醒了又迷迷糊糊。",
+        "pulse": "脈沉，摸得到，不太有力。",
+        "palp": "肚子軟，不痛。"
+       },
+       "fu": {
+        "chill_alt": "冷熱是一起的。",
+        "chill_cover": "蓋了兩床被子還是冷。",
+        "sweat_wind": "沒有汗，很怕風。",
+        "sweat_where": "哪裡都沒有汗。",
+        "pain_neck": "後頸不僵。",
+        "thirst_temp": "只想喝熱的。",
+        "diet_stool": "大便正常。",
+        "pulse_deep": "輕按摸不到，要按到底才摸得到。"
+       },
+       "thanks": "衛老太公的孫子來說，老太公又能坐在門口曬太陽了，還說要活到疫過了再說。",
+       "angry": "衛老太公的孫子說，老太公越睡越沉，叫也叫不醒。",
+       "card": "老人家感冒要特別留意精神，整天昏睡、叫醒又迷糊，要盡快就醫。天冷外出要穿暖。",
+       "cue": "八十歲的老人，怕冷又發熱，整天昏昏欲睡。",
+       "_review": "已審",
+       "_note": "2026-11-30 Claude 起草（寒疫，時疫插章）；證、方、各方結果沿用已審的證；2026-11-30 佑彥審過"
+      },
+      {
+       "id": "yaopo",
+       "pattern": "shaoyin",
+       "name": "姚婆婆",
+       "type": "城外村子的老婦　獨居",
+       "img": "3247410f-91ee-4a52-b562-2f239da71268.png",
+       "face": "p-yaopo",
+       "trust": 50,
+       "lv": 3,
+       "keyQ": [
+        "sleep",
+        "pulse",
+        "chill"
+       ],
+       "intro": "姚婆婆一個人住在村尾。鄰居三天沒見她開門，推門進去，她蜷在床角，手腳冰涼，叫她只睜一下眼。是鄰居用板車把她拉來的。",
+       "a": {
+        "look": "蜷著身子，手腳冰冷。舌淡，苔白。",
+        "listen": "聲音低微，氣息短淺。",
+        "chill": "很怕冷，蓋了兩床被子還喊冷，身上不發熱。",
+        "sweat": "沒有出汗。",
+        "pain": "說不上哪裡痛，只覺得沉。",
+        "chest": "胸口不悶，只是喘氣很淺。",
+        "thirst": "有點渴，想喝熱水。",
+        "diet": "吃不下。拉的是稀水，有沒化的米粒。小便清白。",
+        "sleep": "整天只想睡。",
+        "pulse": "脈微細，要按到底才摸得到。",
+        "palp": "肚子軟，按著不痛，有點涼。"
+       },
+       "fu": {
+        "chill_alt": "一直冷，沒有熱過。",
+        "chill_cover": "蓋得再厚手腳還是冰的。",
+        "sweat_wind": "沒有汗。",
+        "sweat_where": "沒有汗。",
+        "pain_neck": "後頸不緊。",
+        "thirst_temp": "只想喝熱的，喝兩口就不要了。",
+        "diet_stool": "拉稀水，裡頭還有沒化的米粒。",
+        "pulse_deep": "輕按摸不到，重按到底才有一絲，又細又弱。"
+       },
+       "thanks": "姚婆婆拄著拐杖自己走來，塞給我一包曬乾的紅棗，說是她院子裡那棵樹結的。",
+       "angry": "鄰居說，姚婆婆越來越叫不醒了。",
+       "card": "老人家受寒不一定發高燒。若整天昏睡、叫不太醒、手腳冰冷，是危險的訊號，要立刻送醫。",
+       "cue": "手腳冰冷，蜷成一團，叫也叫不太醒。",
+       "_review": "已審",
+       "_note": "2026-11-30 Claude 起草（寒疫，時疫插章）；證、方、各方結果沿用已審的證；2026-11-30 佑彥審過"
+      },
+      {
+       "id": "shulao",
+       "pattern": "geyang",
+       "name": "撐船的舒老爹",
+       "type": "城外渡頭撐船的老人　倔強",
+       "img": "3247410f-91ee-4a52-b562-2f239da71268.png",
+       "face": "p-shulao",
+       "trust": 50,
+       "lv": 3,
+       "keyQ": [
+        "look",
+        "chill",
+        "pulse"
+       ],
+       "intro": "城外渡頭撐船的舒老爹，疫裡還天天撐船，把病人一船一船送進城。拉肚子拉了好幾天也不肯歇，今天倒在船上，船是別人撐回來的。他的臉紅得嚇人，手腳卻冰冷，還把蓋在身上的蓑衣推開，說不冷。",
+       "a": {
+        "look": "兩頰泛紅，紅得像上了妝，浮在皮上；嘴唇和指甲卻是青紫的，眼眶深陷，舌淡，苔白滑。",
+        "listen": "聲音微弱，說幾個字就要喘，有時答非所問。",
+        "chill": "說身上不怕冷，把蓑衣推開，可是手腳冰冷，一直冷到手肘膝蓋。",
+        "sweat": "額頭冒冷汗，摸起來黏黏的。",
+        "pain": "肚子隱隱作痛。",
+        "chest": "一陣一陣乾嘔，喉嚨也有點痛。",
+        "thirst": "不渴，偶爾想喝一口熱水。",
+        "diet": "一天拉十幾回，拉出來的是清水和沒消化的飯。什麼都吃不下。",
+        "sleep": "昏昏沉沉，叫他才勉強睜眼。",
+        "pulse": "脈微欲絕，手腕上幾乎摸不到。",
+        "palp": "肚子軟，按著不痛，摸起來涼涼的。"
+       },
+       "fu": {
+        "chill_alt": "他說不冷，手腳卻冰的。",
+        "chill_cover": "他把蓑衣推開，說不冷。",
+        "sweat_wind": "冷汗，不怕風。",
+        "sweat_where": "額頭和手心冒冷汗，黏黏的。",
+        "pain_neck": "後頸不僵。",
+        "thirst_temp": "要喝也是熱的，一兩口就好。",
+        "diet_stool": "稀水，有沒消化的東西。",
+        "pulse_deep": "重按也摸不到，要按到腳背上的脈，才隱約有一點。"
+       },
+       "thanks": "舒老爹又撐起了船。他說往後醫館的人過渡，不收錢。",
+       "angry": "渡頭的人說，那天舒老爹的臉紅得嚇人，到現在誰也不敢提。",
+       "card": "老人家拉肚子拉到手腳冰冷、人昏沉、臉色反常地紅，是危急的情形，要立刻送醫。",
+       "cue": "臉紅得像上了妝，手腳卻是冰的，脈都快摸不到了。",
+       "_review": "已審",
+       "_note": "2026-11-30 Claude 起草（寒疫，時疫插章）；證、方、各方結果沿用已審的證；2026-11-30 佑彥審過"
+      },
+      {
+       "id": "xiaxiu",
+       "pattern": "wymoyuan",
+       "name": "賣菜的夏秀",
+       "type": "城外挑菜進城賣的　勤快",
+       "img": "3247410f-91ee-4a52-b562-2f239da71268.png",
+       "face": "p-xiaxiu",
+       "trust": 50,
+       "lv": 4,
+       "keyQ": [
+        "look",
+        "chill",
+        "pulse"
+       ],
+       "intro": "天天挑菜進城的夏秀，這兩天沒來擺攤。今天她自己扶著牆來了，說先是冷得發抖，後來就一直熱，熱到傍晚最厲害，夜裡燒得說不出話。",
+       "a": {
+        "look": "面色垢滯，像蒙了一層灰。舌上白苔厚厚的，像抹了一層積粉。",
+        "listen": "聲音沙啞，說話沒力氣。",
+        "chill": "頭一天先怕冷，後來就只熱不冷了。一到午後傍晚，熱得更厲害。",
+        "sweat": "熱的時候也不太出汗。",
+        "pain": "頭痛，身上痠痛。",
+        "chest": "胸口有點悶。",
+        "thirst": "口有點渴。",
+        "diet": "吃不下，二便還算正常。",
+        "sleep": "夜裡燒得睡不著。",
+        "pulse": "脈不浮不沉，跳得很快。",
+        "palp": "肚子軟，按著不痛。"
+       },
+       "fu": {
+        "chill_alt": "一開始冷了一陣，後來就一直熱，沒再冷過。",
+        "chill_cover": "現在不怕冷了，被子蓋不住。",
+        "sweat_wind": "汗不多，也不怕風。",
+        "sweat_where": "沒什麼汗。",
+        "pain_neck": "後頸不僵，是頭痛。",
+        "thirst_temp": "想喝水，冷熱都行。",
+        "diet_stool": "大便正常。",
+        "pulse_deep": "輕按、重按都差不多，就是跳得快。"
+       },
+       "thanks": "夏秀挑來一擔最好的青菜，說這個月醫館的菜她包了。",
+       "angry": "菜市場的人說，夏秀燒了好幾天，攤子空著。",
+       "card": "發燒到傍晚加重、舌苔又厚又白，別自己吃發汗藥逼汗，好好休息、多喝水，盡快就醫。疫病流行時出入要戴口罩、勤洗手。",
+       "cue": "先發冷後發熱，傍晚燒得最厲害，舌苔白得像抹了粉。",
+       "_review": "已審",
+       "_note": "2026-11-30 Claude 起草（溫疫，時疫插章；證、方、結果依《溫疫論》新起草，引文已核原文）；2026-11-30 佑彥審過"
+      },
+      {
+       "id": "yinsan",
+       "pattern": "wyshaoyang",
+       "name": "磨刀的尹老三",
+       "type": "走街串巷磨刀的　嗓門響",
+       "img": "4e97f3aa-3216-4b4b-a68b-df7624c77c9c.png",
+       "face": "p-yinsan",
+       "trust": 50,
+       "lv": 4,
+       "keyQ": [
+        "chill",
+        "pain",
+        "pulse"
+       ],
+       "intro": "磨刀的尹老三平常吆喝聲最響。這回他病了五天，先冷後熱，現在一陣冷一陣熱，兩邊脅下痛，耳朵像塞了棉花，嘴裡苦得吃不下飯。",
+       "a": {
+        "look": "面色垢滯，舌上白苔厚如積粉，舌邊略紅。",
+        "listen": "說話聲音小了很多，一說話就嘆氣。",
+        "chill": "一陣冷、一陣熱，熱的時候比冷的時候多，傍晚更熱。",
+        "sweat": "沒怎麼出汗。",
+        "pain": "兩邊脅下脹痛，頭也痛。",
+        "chest": "胸脅脹滿，悶。",
+        "thirst": "嘴裡發苦，喉嚨乾。",
+        "diet": "吃不下，一吃就想吐。二便還正常。",
+        "sleep": "心煩，睡不好。",
+        "pulse": "脈數，按著有點弦。",
+        "palp": "肚子軟，按到兩脅下面會痛。"
+       },
+       "fu": {
+        "chill_alt": "冷一陣、熱一陣，熱的時候多。",
+        "chill_cover": "冷的時候蓋被子也沒用。",
+        "sweat_wind": "不出汗，也不怕風。",
+        "sweat_where": "沒什麼汗。",
+        "pain_neck": "後頸還好，耳朵悶得聽不清楚。",
+        "thirst_temp": "嘴裡苦，喝什麼都苦。",
+        "diet_stool": "大便正常。",
+        "pulse_deep": "跳得快，按著像按在琴弦上。"
+       },
+       "thanks": "尹老三把醫館的菜刀、藥刀全磨了一遍，說往後都由他磨。",
+       "angry": "巷子裡的人說，好幾天沒聽見尹老三的吆喝了。",
+       "card": "一冷一熱、脅痛口苦，是病往裡走的徵兆，要盡快就醫。發燒時吃清淡、好消化的東西。",
+       "cue": "一陣冷一陣熱，兩脅痛，耳朵悶，嘴裡發苦。",
+       "_review": "已審",
+       "_note": "2026-11-30 Claude 起草（溫疫，時疫插章；證、方、結果依《溫疫論》新起草，引文已核原文）；2026-11-30 佑彥審過"
+      },
+      {
+       "id": "tangmu",
+       "pattern": "wytaiyang",
+       "name": "木匠唐師傅",
+       "type": "替人打家具的木匠　寡言",
+       "img": "4e97f3aa-3216-4b4b-a68b-df7624c77c9c.png",
+       "face": "p-tangmu",
+       "trust": 50,
+       "lv": 4,
+       "keyQ": [
+        "pain",
+        "chill",
+        "look"
+       ],
+       "intro": "木匠唐師傅彎著腰進門，一隻手撐著後腰。他發熱三天了，腰背和後頸痛得直不起來。他說以為是扛木頭閃了腰，可是腰痛不會發燒。",
+       "a": {
+        "look": "面色垢滯，舌上白苔厚如積粉。",
+        "listen": "聲音如常。",
+        "chill": "起先怕冷，現在一直熱，傍晚更熱。",
+        "sweat": "不怎麼出汗。",
+        "pain": "腰背痛得像要折斷，後頸也痛，頭痛。",
+        "chest": "胸口不悶。",
+        "thirst": "有點渴。",
+        "diet": "胃口差，二便還正常。",
+        "sleep": "腰痛得躺不平，睡不好。",
+        "pulse": "脈不浮不沉，數。",
+        "palp": "肚子軟，不痛。"
+       },
+       "fu": {
+        "chill_alt": "冷了一天，後來就一直熱。",
+        "chill_cover": "現在不想蓋。",
+        "sweat_wind": "沒什麼汗，也不怕風。",
+        "sweat_where": "沒什麼汗。",
+        "pain_neck": "後頸痛，腰背更痛，像被木頭壓著。",
+        "thirst_temp": "冷的熱的都想喝一點。",
+        "diet_stool": "大便正常。",
+        "pulse_deep": "輕按重按差不多，跳得快。"
+       },
+       "thanks": "唐師傅替醫館打了一張新的診桌，桌腳穩得連一張紙都塞不進去。",
+       "angry": "唐師傅的徒弟說，師傅腰痛得下不了床，活都停了。",
+       "card": "發燒又腰背痛，不一定是閃到腰，要給醫師看。疫病流行時多休息，別硬撐著幹活。",
+       "cue": "發冷發熱，腰背和後頸痛得像要折斷。",
+       "_review": "已審",
+       "_note": "2026-11-30 Claude 起草（溫疫，時疫插章；證、方、結果依《溫疫論》新起草，引文已核原文）；2026-11-30 佑彥審過"
+      },
+      {
+       "id": "jinlao",
+       "pattern": "wyfenchuan",
+       "name": "收舊貨的金老闆",
+       "type": "城南收舊貨的　精明",
+       "img": "4e97f3aa-3216-4b4b-a68b-df7624c77c9c.png",
+       "face": "p-jinlao",
+       "trust": 50,
+       "lv": 4,
+       "keyQ": [
+        "look",
+        "diet",
+        "pain"
+       ],
+       "intro": "收舊貨的金老闆病了四五天，先是發冷發熱，自己抓了退熱的藥。這兩天頭身照樣痛，脅下也痛，肚子又脹起來了。他說舌頭的顏色一天一個樣。",
+       "a": {
+        "look": "面色垢滯發黃。舌苔根部已經黃了，一路黃到舌頭中間，舌尖還是白的。",
+        "listen": "說話有點喘，口氣重。",
+        "chill": "一直發熱，偶爾還有點冷，傍晚最熱。",
+        "sweat": "出汗不多。",
+        "pain": "頭痛，腰背痛，兩脅也痛。",
+        "chest": "胸口和心窩下面脹悶。",
+        "thirst": "渴，想喝水。",
+        "diet": "吃不下，肚子脹，三天沒解大便。",
+        "sleep": "煩，睡不著。",
+        "pulse": "脈數，比前幾天沉一些。",
+        "palp": "肚子脹滿，按心窩下面有點痛。"
+       },
+       "fu": {
+        "chill_alt": "大多是熱，偶爾還會冷一下。",
+        "chill_cover": "不太想蓋。",
+        "sweat_wind": "不怎麼出汗。",
+        "sweat_where": "頭上有一點汗。",
+        "pain_neck": "後頸和腰背都痛，眉骨也痛。",
+        "thirst_temp": "想喝涼的。",
+        "diet_stool": "三天沒解了。",
+        "pulse_deep": "要按下去一點才清楚，跳得快。"
+       },
+       "thanks": "金老闆收來一只舊藥碾，擦得發亮，說醫館用得上。",
+       "angry": "金老闆的夥計說，老闆肚子越脹越大，鋪子也關了。",
+       "card": "發燒好幾天、肚子脹、好幾天沒排便，是病往裡走的徵兆，要盡快就醫，不要自己吃退燒藥壓著。",
+       "cue": "舌苔從根部黃起來，頭身痛，肚子也脹了。",
+       "_review": "已審",
+       "_note": "2026-11-30 Claude 起草（溫疫，時疫插章；證、方、結果依《溫疫論》新起草，引文已核原文）；2026-11-30 佑彥審過"
+      },
+      {
+       "id": "zhaijiao",
+       "pattern": "wysanman",
+       "name": "武館的翟教頭",
+       "type": "城東武館的教頭　硬朗",
+       "img": "4e97f3aa-3216-4b4b-a68b-df7624c77c9c.png",
+       "face": "p-zhaijiao",
+       "trust": 50,
+       "lv": 4,
+       "keyQ": [
+        "sweat",
+        "thirst",
+        "pulse"
+       ],
+       "intro": "城東武館的翟教頭，前幾天也是先冷後熱，硬撐著教拳。昨天起汗出得像淋了雨，渴得抱著水缸喝。徒弟們說，師父從沒這樣過。",
+       "a": {
+        "look": "面色紅，舌紅，苔黃。",
+        "listen": "聲音宏亮，喘氣粗。",
+        "chill": "一點也不冷，渾身發燙。",
+        "sweat": "大汗，衣裳一直是濕的。",
+        "pain": "頭有點痛。",
+        "chest": "心裡煩熱。",
+        "thirst": "渴得厲害，喝多少都不夠。",
+        "diet": "吃得下一點，小便黃。",
+        "sleep": "熱得睡不著。",
+        "pulse": "脈又長又大，跳得很快。",
+        "palp": "肚子軟，按著不痛。"
+       },
+       "fu": {
+        "chill_alt": "一直熱，不冷。",
+        "chill_cover": "一點都不想蓋。",
+        "sweat_wind": "汗多，不怕風。",
+        "sweat_where": "全身都是汗。",
+        "pain_neck": "後頸不僵。",
+        "thirst_temp": "想喝冷的，喝多少都不夠。",
+        "diet_stool": "大便正常，小便黃。",
+        "pulse_deep": "輕按就又大又長，重按也有力。"
+       },
+       "thanks": "翟教頭帶著徒弟來，在醫館門口打了一套拳，說是給大夫謝禮。",
+       "angry": "武館的徒弟說，師父汗出得虛脫，暈在練武場上。",
+       "card": "大汗大渴、發高燒，要多補充水分，盡快就醫。不要在烈日或高燒時硬撐著練功。",
+       "cue": "渾身發燙，大汗大渴，一碗接一碗喝水。",
+       "_review": "已審",
+       "_note": "2026-11-30 Claude 起草（溫疫，時疫插章；證、方、結果依《溫疫論》新起草，引文已核原文）；2026-11-30 佑彥審過"
+      },
+      {
+       "id": "pangsao",
+       "pattern": "wychuanwei",
+       "name": "龐二嫂",
+       "type": "開麵館的　潑辣",
+       "img": "4e97f3aa-3216-4b4b-a68b-df7624c77c9c.png",
+       "face": "p-pangsao",
+       "trust": 50,
+       "lv": 4,
+       "keyQ": [
+        "look",
+        "diet",
+        "pulse"
+       ],
+       "intro": "開麵館的龐二嫂，早上還能下床，午前舌頭就黃了，到了中午整個舌頭發黑起刺，鼻孔黑得像煙燻過。她丈夫背她來的時候，她煩躁得一直想掙下來。",
+       "a": {
+        "look": "舌苔焦黑，起了一粒一粒的刺。鼻孔乾黑，像被煙燻過。面色紅赤。",
+        "listen": "說話急，口氣臭，時而胡言亂語。",
+        "chill": "不冷，只熱，越到下午越熱。",
+        "sweat": "手心腳心濕濕的。",
+        "pain": "胸口和肚子脹滿疼痛。",
+        "chest": "胸膈滿痛。",
+        "thirst": "渴得厲害，煩躁。",
+        "diet": "吃不下。兩天沒解大便。",
+        "sleep": "煩躁得坐不住，躺也躺不下。",
+        "pulse": "脈沉而數，按著有力。",
+        "palp": "肚子脹硬，按下去痛得推開我的手。"
+       },
+       "fu": {
+        "chill_alt": "一直熱。",
+        "chill_cover": "一點都不想蓋。",
+        "sweat_wind": "不怕風。",
+        "sweat_where": "手心腳心濕。",
+        "pain_neck": "後頸不僵。",
+        "thirst_temp": "想喝冷水。",
+        "diet_stool": "兩天沒解了。",
+        "pulse_deep": "要按下去才清楚，按到底很有力，跳得快。"
+       },
+       "thanks": "龐二嫂的麵館又開了，她說醫館的人來吃麵，碗裡永遠多一顆蛋。",
+       "angry": "龐二嫂的丈夫說，她的舌頭黑得嚇人，人已經叫不太醒了。",
+       "card": "發高燒、舌頭變黑、意識不清，是非常危急的情形，要立刻送醫。",
+       "cue": "舌頭黑得起刺，鼻孔像被煙燻黑，煩躁得坐不住。",
+       "_review": "已審",
+       "_note": "2026-11-30 Claude 起草（溫疫，時疫插章；證、方、結果依《溫疫論》新起草，引文已核原文）；2026-11-30 佑彥審過"
+      },
+      {
+       "id": "hangpo",
+       "pattern": "wyhuang",
+       "name": "賣豆芽的杭婆",
+       "type": "巷口賣豆芽的老婦　嘮叨",
+       "img": "3247410f-91ee-4a52-b562-2f239da71268.png",
+       "face": "p-hangpo",
+       "trust": 50,
+       "lv": 4,
+       "keyQ": [
+        "look",
+        "diet",
+        "thirst"
+       ],
+       "intro": "賣豆芽的杭婆病了七八天，熱退了一些，可是人一天比一天黃。今天鄰居說她連眼白都黃了，小便又少又難解，才拉她來。",
+       "a": {
+        "look": "全身皮膚和眼白都黃，黃得發亮，像金子。舌苔黃膩。",
+        "listen": "說話還算清楚。",
+        "chill": "不冷，有點熱。",
+        "sweat": "頭上出一點汗，身上沒汗。",
+        "pain": "肚子有點脹。",
+        "chest": "心口煩悶。",
+        "thirst": "口渴，想喝水。",
+        "diet": "吃不下。大便好幾天沒解，小便又少又黃，很難解。",
+        "sleep": "心煩，睡不好。",
+        "pulse": "脈數，有點沉。",
+        "palp": "肚子有點脹滿，按著不舒服。"
+       },
+       "fu": {
+        "chill_alt": "一直有點熱，沒有冷。",
+        "chill_cover": "不想蓋。",
+        "sweat_wind": "不怕風。",
+        "sweat_where": "只有頭上出汗，脖子以下沒汗。",
+        "pain_neck": "後頸不僵。",
+        "thirst_temp": "想喝涼的。",
+        "diet_stool": "好幾天沒解大便，小便少得像茶。",
+        "pulse_deep": "按下去才清楚，跳得快。"
+       },
+       "thanks": "杭婆送來一大籃自己發的豆芽，說吃了清爽。",
+       "angry": "巷口的人說，杭婆黃得越來越深，豆芽攤也收了。",
+       "card": "皮膚和眼白變黃，可能是肝膽出了問題，要盡快就醫檢查，不要自己吃偏方。",
+       "cue": "全身和眼白黃得像金子，小便不通。",
+       "_review": "已審",
+       "_note": "2026-11-30 Claude 起草（溫疫，時疫插章；證、方、結果依《溫疫論》新起草，引文已核原文）；2026-11-30 佑彥審過"
+      },
+      {
+       "id": "yuxiao",
+       "pattern": "wywangyin",
+       "name": "綢莊的喻小姐",
+       "type": "綢莊東家的小女兒　嬌弱",
+       "img": "f21ec345-fe48-44bd-ba09-d2064ba919b1.png",
+       "face": "p-yuxiao",
+       "trust": 50,
+       "lv": 4,
+       "keyQ": [
+        "look",
+        "thirst",
+        "diet"
+       ],
+       "intro": "綢莊東家的小女兒喻小姐，染疫之後請過城裡另一位大夫，一連下了三回，熱是退了。可是這幾天眼睛乾澀，舌頭枯乾，嘴唇一張口就裂。家裡人急了，又請我來看。",
+       "a": {
+        "look": "兩眼乾澀，眼眶有點凹。舌頭乾枯，沒有一點津液，嘴唇乾裂起皮。",
+        "listen": "聲音細弱。",
+        "chill": "熱已經退了，只有一點低熱。",
+        "sweat": "沒有汗。",
+        "pain": "身上不痛。",
+        "chest": "胸口不悶，有點心煩。",
+        "thirst": "口乾，喉嚨乾，可是水嚥下去也解不了乾。",
+        "diet": "吃得很少。大便乾，好幾天才解一次。",
+        "sleep": "睡不安穩。",
+        "pulse": "脈細數，沒什麼力氣。",
+        "palp": "肚子軟，不脹不痛。"
+       },
+       "fu": {
+        "chill_alt": "不冷，有一點低熱。",
+        "chill_cover": "不怎麼想蓋。",
+        "sweat_wind": "沒有汗。",
+        "sweat_where": "沒有汗。",
+        "pain_neck": "後頸不僵。",
+        "thirst_temp": "喝溫的，喝了還是乾。",
+        "diet_stool": "大便乾，好幾天一次。",
+        "pulse_deep": "細細的，按下去就沒什麼力氣。"
+       },
+       "thanks": "喻家送來一匹素綢，說小姐親手挑的，給醫館做新的布簾。",
+       "angry": "喻家的管事說，小姐的嘴唇裂得流血，飯也吃不下。",
+       "card": "病後腹瀉好幾次，要慢慢補充水分和清淡的湯水。口乾舌燥、眼睛凹陷、尿很少，是脫水的徵兆，要就醫。",
+       "cue": "病後連瀉了幾回，眼睛乾澀，嘴唇裂開。",
+       "_review": "已審",
+       "_note": "2026-11-30 Claude 起草（溫疫，時疫插章；證、方、結果依《溫疫論》新起草，引文已核原文）；2026-11-30 佑彥審過"
       }
      ]
     };
@@ -15032,7 +16302,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
     const EYM = '黃庭鏡';      // 書中師，帶眼病
     const APP = '小滿';        // 學徒（傳承章起）。頭像沿用主角的畫法，換一身衣色
     /* 有新立繪的角色，對話時用立繪；其餘沿用程式畫的頭像 */
-    const NPC_FACE = { [SHM]: MASTER_FACE, [EYM]: ART + 'm-huang.webp', [APP]: ART + 'm-xiaoman.webp', 母親: ART + 'm-mother.webp', 杜掌櫃: ART + 'm-du.webp', 李時珍: ART + 'm-lsz.webp' };
+    const NPC_FACE = { [SHM]: MASTER_FACE, [EYM]: ART + 'm-huang.webp', [APP]: ART + 'm-xiaoman.webp', 母親: ART + 'm-mother.webp', 杜掌櫃: ART + 'm-du.webp', 李時珍: ART + 'm-lsz.webp', 吳又可: ART + 'm-wyk.webp' };
     const npcFace = (who) => NPC_FACE[who] || '';
     const APP_SVG = HERO_SVG.replace('#22306e', '#2e4a3a').replace('#2C4F3E', '#7a6230');
 
@@ -15053,7 +16323,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
           end: [{ text: '師父翻了翻我的病歷簿，沒有說好，也沒有說不好。' }, { who: SHM, text: '都記下來了，就好。' },
                 { who: SHM, text: '《易》有一卦叫既濟，水在火上，飯才煮得熟。醫者的身和心也是這樣，哪一頭偏了，都看不好病人。' },
                 { text: '那時候，我只記住了前半句。' }] },
-        { name: '立業', quota: 3, heart: '怕沒人來', bg: 'bg-s-sign.webp',
+        { name: '立業', quota: 5, heart: '怕沒人來', bg: 'bg-s-sign.webp',
           lines: [{ text: '幾年過去。我要走的那天，師父沒有送藥，也沒有送書。' },
                   { who: SHM, text: '這本簿子是空的。往後沒有人替你看方子了。錯了，是你的。對了，也不全是你的。' },
                   { text: '我在城南賃了一間小屋，掛上自己的招牌。母親來看過一次。她摸了摸那塊招牌，沒有說話。' },
@@ -15061,7 +16331,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
           end: () => lowFame()
               ? [{ text: '招牌掛了幾年，漆有些褪了。路過的人看一眼，多半就走過去了。' }, { text: '我慢慢明白，招牌是病人替我掛上去的。病人不來，招牌也就只是一塊木頭。' }]
               : [{ text: '招牌掛了幾年，漆有些褪了。認得這塊招牌的人，倒是多了。' }, { text: '我慢慢明白，招牌是病人替我掛上去的。' }] },
-        { name: '盛年', quota: 3, heart: '怕治不好', bg: 'bg-s-bench.webp',
+        { name: '盛年', quota: 5, heart: '怕治不好', bg: 'bg-s-bench.webp',
           lines: () => {
               const w = chenWas();
               const chen = w === 'good' ? '長凳上有張熟面孔。老陳陪著孫子來，見了我只點點頭，說：大夫忙，我們等。'
@@ -15074,13 +16344,14 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
                                                 : '診間外的長凳，常常空著一大半。從前來過的人，有幾位沒有再來。偶爾上門的，多是看眼睛的。')
                                : '診間外的長凳越坐越滿。有人從鄰縣趕來，說是聽了我的名字。來的人裡，看眼睛的越來越多。';
               const tail = low ? '我怕的已經不是沒有人來。是來了的人，我又治不好。' : '名聲是好東西。只是我發現，自己越來越怕治不好。';
-              return [{ text: open }].concat(chen ? [{ text: chen }] : [],
+              const han = S.plagues && S.plagues.han ? [{ text: '那年冬天的寒疫過去了。病歷簿扉頁上那一行字，我常在夜裡翻開來看。' }] : [];      // 寒疫插章之後（2026-11-30）
+              return han.concat([{ text: open }], chen ? [{ text: chen }] : [],
                      [{ text: '師父託人捎來一封信，只有一行字：名聲是別人的話，病人是眼前的人。' }, { text: tail }]);
           },
           end: () => [lowFame() ? { text: '病人不多，每一位的名字我都記得。也記得哪幾位，是我沒有看好的。' } : { text: '我開始記不住每一位病人的名字。這讓我有些不安。' },
                 { text: '倒是病歷簿的邊上，多了幾行小字。白睛和黑睛表面那層膜出毛病的人，皮膚、口鼻也常不安穩。眼珠深處血絡出事的人，心與血脈多半先有徵兆。' },
                 { text: '五輪說得到眼睛的表面，說不到這麼深的地方。我還說不清，先記著。' }] },
-        { name: '傳承', quota: 3, heart: '怕說我不知道', bg: 'bg-s-mother.webp',
+        { name: '傳承', quota: 5, heart: '怕說我不知道', bg: 'bg-s-mother.webp',
           lines: () => {
               const p = S.app.parent ? P[S.app.parent] : null;
               const who = p ? (S.app.why === 'bad'
@@ -15090,19 +16361,27 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
                   : [{ who: APP, text: `我是${p.c.name}家的孩子。家裡人說，要學，就跟這位大夫學。` }, { text: '我想起那一頁病歷。原來方子開出去，回來的不只是病人。' }]))
                   : [{ text: lowFame() ? '他說，是路過時看見了招牌，就進來了。' : '他是聽了我的名字，自己找上門來的。' }];
               return [{ text: '我收了第一個學徒，叫小滿。' }].concat(who, [
-                  { text: '他問的問題，都是我當年問過師父的。我才知道，要把「我不知道」說出口，比開方子難。' },
-                  { text: '母親老了。替她把脈的時候，我比看任何病人都慢。' }]);
+                  { text: '他問的問題，都是我當年問過師父的。我才知道，要把「我不知道」說出口，比開方子難。' }].concat(S.flags.motherGone
+                  ? [{ who: APP, text: '師父，您也有不知道的病嗎？' }, { who: '我', text: '有。你師祖也有。' },
+                     { text: '每年疫過的那一天，我到母親墳前坐一會，把墳上的草拔乾淨。' }]          // 溫疫之後（2026-11-30）
+                  : [{ text: '母親老了。替她把脈的時候，我比看任何病人都慢。' }]));
           },
           end: [{ text: '我看著小滿替病人診脈的樣子，想起師父當年看我的眼神。' }, { who: APP, text: '師父，您病歷簿邊上這些小字是什麼？' },
                 { who: '我', text: '人在娘胎裡，是一層一層長出來的。我在想，眼睛的每一層，和身上哪一處是同一個來處。' },
                 { who: APP, text: '那晶珠和神膏呢？' }, { who: '我', text: '我歸在腎。道理還說不圓，可是照著治，是對的。想清楚了，再告訴你。' }] },
-        { name: '晚年', quota: 3, heart: '怕來不及', bg: 'bg-s-oldhome.webp',
-          lines: [{ text: '我回了一趟師父的舊居。屋子還在，藥櫃空了。窗下那張我坐了三年的凳子，也還在。' },
-                  { text: '我的眼睛也花了。看診的時候，得把病人的手拉近一點。' }, { text: '來的人少了。我有更多時間，把每一位看清楚。' }],
+        { name: '晚年', quota: 5, heart: '怕來不及', bg: 'bg-s-oldhome.webp',
+          lines: () => (S.flags.masterAway
+              ? [{ text: '我回了一趟師父的舊居。那些年，捎去的話總是回一句：好多了，別來。' },          // 溫疫之後（2026-11-30，佑彥定）
+                 { text: '門口的鄰居認出了我。他說：老先生疫過後第二年冬天就走了。他交代，等你自己來了再說。' },
+                 { text: '屋子還在，藥櫃空了。窗下那張我坐了三年的凳子，也還在。' },
+                 { text: '凳子上壓著他那部《傷寒論》。翻到卷首的序，「傷寒十居其七」旁邊，多了一行小字：其三，我不知道。' },
+                 { text: '我在凳子上坐到天黑。' }]
+              : [{ text: '我回了一趟師父的舊居。屋子還在，藥櫃空了。窗下那張我坐了三年的凳子，也還在。' }]).concat(
+                 [{ text: '我的眼睛也花了。看診的時候，得把病人的手拉近一點。' }, { text: '來的人少了。我有更多時間，把每一位看清楚。' }]),
           end: [{ text: '我把診間的鑰匙交了出去。病歷簿，我自己留著。' }] }
     ];
     const linesOf = (x) => (typeof x === 'function' ? x() : x);
-    const chOf = () => CHAPTERS[S.ch] || { name: '終章' };
+    const chOf = () => (S.plague && PLAGUE[S.plague.key] ? { name: PLAGUE[S.plague.key].name } : CHAPTERS[S.ch] || { name: '終章' });
     /* 病例最早在第幾章出現。之後改由試算表的欄位決定（病例上有 lv 就用病例自己的）。ORD 只用來固定第一章的順序 */
     const CASE_LV = { chen: 1, c1: 1, wen: 1, bo: 2, c4: 2, c2: 2, hu: 3, c3: 3, c5: 3, shui: 4, c6: 4 };
     const CASE_ORD = { chen: 1, c1: 2, wen: 3 };
@@ -15110,14 +16389,15 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
     function planChapter(k) {
         const seen = (loadMeta().cases) || {};
         /* 長期病人（c.life）只在自己那一章上門，而且排第一位；錯過那一章就不來了，免得後面的病程超出五章 */
-        const pool = SH.CASES.concat(EY.CASES).filter(c => !P[c.id] && lvOf(c) <= k + 1 && !(c.life && lvOf(c) !== k + 1))
+        const pool = SH.CASES.concat(EY.CASES).filter(c => !P[c.id] && !PLG_ID(c.id) && lvOf(c) <= k + 1 && !(c.life && lvOf(c) !== k + 1))
             .map(c => ({ id: c.id, lv: lvOf(c), s: c.life || !seen[c.id] ? 0 : 1, o: c.life ? 0 : (c.ord || CASE_ORD[c.id] || 10 + Math.random() * 80) }))
             /* 病人輪替（2026-11-22）：札記裡還沒看過的病人優先，玩第二、三輪會遇到新面孔；其次是合乎這一章程度的，同程度隨機 */
             .sort((a, b) => (a.s - b.s) || (b.lv - a.lv) || (a.o - b.o));
         const picks = pool.slice(0, quotaOf(k)).map(x => x.id);
         /* 門診日調整（2026-11-24 佑彥選乙）：新病人分三天上門（原本兩天），多出來的人數排在前面幾天 */
         const out = {}; let at = 0;
-        for (let d = 1; d <= ARR_DAYS; d++) { const n = Math.floor(picks.length / ARR_DAYS) + (d <= picks.length % ARR_DAYS ? 1 : 0); out[d] = picks.slice(at, at + n); at += n; }
+        const days = arrDays(picks.length);
+        for (let d = 1; d <= days; d++) { const n = Math.floor(picks.length / days) + (d <= picks.length % days ? 1 : 0); out[d] = picks.slice(at, at + n); at += n; }
         return out;
     }
 
@@ -15128,11 +16408,12 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
                            day: 1, ch: 0, chDay: 1, arr: {}, spirit: 70, skill: 0, fame: 0, study: 0, studyNext: 0, queue: [], news: [], metEye: false, learn: {}, bk: {}, needLearn: '', dil: [], echo: [], flags: {}, dilLog: [], lifeNews: [],
                            debt: 0, debtDays: 0, hqBoost: 0, owned: {}, today: {}, duBuys: 0, nightN: {}, nightLast: 0, nightLog: [], gong: {}, meri: [], xue: [],       // nightN、nightLast、nightLog：夜裡的事每章幾次、上一次是哪一天、遇過哪些（2026-11-24）。2026-11-22 上街：欠杜掌櫃的藥錢、欠了幾天、上等藥材還有幾天、書肆買來的書、今天早上做的事
                            goalDone: {}, chTeach: 0,       // 每章心願（2026-11-29）
+                           plague: null, plagues: {},      // 時疫插章（2026-11-30）：進行中的那一場、走過的
                            app: { on: false, exp: 0, done: false } });       // app：學徒（第四章起）
     const S = Object.assign({ diff: 'easy', hero: 'm' }, fresh());       // hero：主角 m 男、f 女（舊存檔沒有這一欄就當男）
     const P = {};               // 病歷簿：每位病人一筆，跨門診日保存
     let V = null;               // 目前在診間的病人
-    /* 難度（2026-11-17 佑彥定三級）：入門 easy（每章三位，約四五十分鐘）、進階 mid（每章四五位，約一個半小時，類方加減）、專業 hard（每章四五位，方子一味一味自己配）。新病人分三天上門（2026-11-24）。
+    /* 難度（2026-11-17 佑彥定三級；2026-11-30 拿掉預估時間、每章加人）：入門 easy（習醫三位，之後每章五位）、進階 mid（習醫五位，之後七位，類方加減）、專業 hard（同進階，方子一味一味自己配）。新病人分三天上門（2026-11-24）。
        isEasy() 是只給入門的提點；!isHard() 是入門與進階都有的資訊（藥材功效、類方組成、察目的臟腑） */
     const isEasy = () => S.diff === 'easy' || S.diff === 'amateur';          // 業餘也有入門的全部提點
     const isAmateur = () => S.diff === 'amateur';                             // 業餘（2026-11-22 佑彥）：主角是藥童，三選一、標關鍵、名詞解釋、不會出事
@@ -15140,12 +16421,13 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
     const DIFF_NAME = { amateur: '業餘', easy: '入門', mid: '進階', hard: '專業' };
     const diffName = (d) => DIFF_NAME[d || S.diff] || '入門';
     const ARR_DAYS = 3;                          // 每章新病人分幾天上門（2026-11-24 由兩天改三天）
-    const QUOTA_AM = 3;                          // 業餘每章的新病人數（2026-11-24 由 2 改 3，一天一位）
-    const QUOTA_MORE = [4, 5, 5, 5, 5];          // 進階、專業每章的新病人數（入門用 CHAPTERS 的 quota）。病例庫不夠時，有幾位就排幾位
+    const arrDays = (n) => (n >= 6 ? 4 : ARR_DAYS);       // 一章六位以上，分四天上門，一天不超過兩位新病人（2026-11-30 每章加人）
+    const QUOTA_AM = [3, 4, 4, 4, 4];            // 業餘每章的新病人數（2026-11-24 由 2 改 3；2026-11-30 佑彥要每章多一些，習醫之後改 4）
+    const QUOTA_MORE = [5, 7, 7, 7, 7];          // 進階、專業每章的新病人數（2026-11-30 由 4、5、5、5、5 加多）（入門用 CHAPTERS 的 quota）。病例庫不夠時，有幾位就排幾位
     /* 病例不夠時，把剩下的病例平均留給後面幾章，免得晚年章沒人上門；病例補足後就是 QUOTA_MORE */
     function quotaOf(k) {
-        const left = SH.CASES.concat(EY.CASES).filter(c => !P[c.id]).length;
-        const q = isAmateur() ? QUOTA_AM : isEasy() ? CHAPTERS[k].quota : Math.min(QUOTA_MORE[k], Math.max(CHAPTERS[k].quota, Math.ceil(left / (CHAPTERS.length - k))));
+        const left = SH.CASES.concat(EY.CASES).filter(c => !P[c.id] && !PLG_ID(c.id)).length;
+        const q = isAmateur() ? QUOTA_AM[k] : isEasy() ? CHAPTERS[k].quota : Math.min(QUOTA_MORE[k], Math.max(CHAPTERS[k].quota, Math.ceil(left / (CHAPTERS.length - k))));
         /* 自己開業之後，聲望低就少人上門：聲望低於 0 少一位，低於 −10 少兩位，至少還有一位（佑彥 2026-11-18） */
         return k >= 2 ? Math.max(1, q - (S.fame < -10 ? 2 : (S.fame < 0 ? 1 : 0))) : q;
     }
@@ -15274,7 +16556,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         memMeta = JSON.stringify(m);
         try { localStorage.setItem(META_KEY, memMeta); } catch (e) { /* 存不了就只留在這一次 */ }
     }
-    const OUT_RANK = ['痊癒', '保住視力', '明顯改善', '好轉', '無常', '轉介', '漸盲', '失明', '多跑一趟', '時好時壞', '無效', '惡化', '沒有回診'];
+    const OUT_RANK = ['痊癒', '保住視力', '明顯改善', '好轉', '無常', '轉介', '漸盲', '失明', '多跑一趟', '時好時壞', '無效', '惡化', '沒有回診', '疫中病逝'];
     /* 記下這位病人最好的一次結果 */
     function metaCase(p) {
         const m = loadMeta(), old = m.cases[p.id], now = p.outcome;
@@ -15295,6 +16577,8 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         { id: 'mentor', name: '春風化雨', desc: '帶出一位出師的學徒', check: () => S.app.done },
         { id: 'master', name: '一代宗師', desc: '醫術達到 50', check: () => S.skill >= 50 },
         { id: 'renown', name: '名滿杏林', desc: '聲望達到 50', check: () => S.fame >= 50 },
+        { id: 'shouyi', name: '疫中守門', desc: '時疫那幾天，天天開門，沒有一位病人因我而死', check: () => (S.flags.plagueKeep || 0) >= 1 },
+        { id: 'yiguo', name: '一鍋活人', desc: '一輪裡用一鍋藥治好十位病人', check: () => (S.flags.potSaved || 0) >= 10 },
         { id: 'poor', name: '只剩病歷簿', desc: '診間開不下去了，病歷簿還留著', check: (x) => x.poor }
     ];
     /* 一輪結束：算成就、寫進札記，回傳這一輪新得到的成就 */
@@ -15302,7 +16586,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         const refer = list.filter(p => p.kind === 'eye' && p.c.right === 'refer');
         const x = { poor, n: list.length, ok: list.filter(p => GOOD3.includes(p.outcome)).length,
                     firstRight: list.filter(p => p.round === 1 && GOOD3.includes(p.outcome)).length,
-                    lost: list.filter(p => p.status === 'lost').length,
+                    lost: list.filter(p => p.status === 'lost' && !p.plagueDied).length,
                     mustRefer: refer.length, mustReferOk: refer.filter(p => p.outcome === '保住視力').length };
         const m = loadMeta();
         const earned = ACH.filter(a => a.check(x)).map(a => a.id);
@@ -15316,33 +16600,63 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         return { earned, fresh: added };
     }
     /* 札記的內容：成就、看過的病人、領悟的心法、遇過的困境。沒遇過的只顯示問號 */
+    /* 杏林札記（2026-11-30 佑彥：一頁到底太長，要分頁、好查）：上面一排分頁，病人頁可以篩選，依六經、病篇、眼病分組。
+       標題畫面和系統選單共用；點分頁或篩選時，整個 .notesbox 換成新畫的（document 上的委派，不必各自綁） */
+    let notesTab = 'sum', notesF = 'all';
+    const NOTE_TABS = [['sum', '總覽'], ['case', '病人'], ['card', '小卡穴位'], ['ach', '成就'], ['epi', '心法困境']];
     function notesHTML() {
         const m = loadMeta();
         const all = SH.CASES.concat(EY.CASES);
-        const ach = ACH.map(a => { const got = m.ach.includes(a.id);
-            return `<li class="${got ? '' : 'dim'}"><b class="${got ? 'name' : ''}">${got ? a.name : '？？？'}</b>　${a.desc}</li>`; }).join('');
-        const cases = all.map(c => { const o = m.cases[c.id];
-            if (!o) return '<li class="dim">？？？</li>';
-            const what = SH.CASES.includes(c) ? SH.PATTERNS[c.pattern].name : `${c.disease}（${c.modern}）`;
-            return `<li><b class="name">${c.name}</b>　${what}　<span class="${GOOD4.includes(o) ? 'up' : 'down'}">${o}</span></li>`; }).join('');
-        const epi = EPI.map(e => (m.epi.includes(e.id) ? `<li><b class="name">${e.name}</b>　${e.desc}</li>` : '<li class="dim">？？？</li>')).join('');
-        const dil = Object.keys(DILEMMAS).map(id => (m.dil.includes(id) ? `<li><b class="name">${DILEMMAS[id].title}</b></li>` : '<li class="dim">？？？</li>')).join('');
+        const li = (got, html) => (got ? `<li>${html}</li>` : '<li class="dim">？？？</li>');
+        const sec = (t, n, tot, sub, body, cls) => `<h2>${t} <span class="px">${n}/${tot}</span>${sub ? '　' + sub : ''}</h2><ul class="small notes${cls ? ' ' + cls : ''}">${body}</ul>`;
         const seen = all.filter(c => m.cases[c.id]).length;
         const withCard = all.filter(c => c.card), gotCard = withCard.filter(c => m.cards.includes(c.id));
-        const cardList = withCard.map(c => (m.cards.includes(c.id) ? `<li><b class="name">${c.name}</b>　${c.card}${cardXue(c, true)}</li>` : '<li class="dim">？？？</li>')).join('');
         const xk = Object.keys(XUE), mx = m.xue || [], mq = m.qj || [];
-        const xueSec = `<h2>穴位小卡 <span class="px">${xk.filter(id => mx.includes(id)).length}/${xk.length}</span>　練功打通經絡時學會，「經絡」頁可以翻看</h2><ul class="small notes two">${xk.map(id => (mx.includes(id) ? `<li><b class="name">${XUE[id].n}</b>　${JING12[XUE[id].j]}</li>` : '<li class="dim">？？？</li>')).join('')}</ul>
-            <h2>奇經八脈 <span class="px">${mq.length}/${QIJING.length}</span>　學到八脈交會穴就點亮</h2><ul class="small notes two">${QIJING.map(q => (mq.includes(q) ? `<li><b class="name">${q}</b></li>` : '<li class="dim">？？？</li>')).join('')}</ul>`;
-        const cardSec = withCard.length ? `<h2>養生小卡 <span class="px">${gotCard.length}/${withCard.length}</span>　業餘難度看完病人時收下</h2><ul class="small notes">${cardList}</ul>` : '';
-        return `<div class="small hint">行醫 <b class="px">${m.runs}</b> 輪，成書 <b class="px">${m.books}</b> 部。札記記在這台裝置的瀏覽器裡。</div>
-            <h2>成就 <span class="px">${m.ach.length}/${ACH.length}</span></h2><ul class="small notes">${ach}</ul>
-            <h2>看過的病人 <span class="px">${seen}/${all.length}</span>　只記最好的一次結果</h2><ul class="small notes two">${cases}</ul>
-            ${cardSec}
-            ${xueSec}
-            <h2>心法 <span class="px">${m.epi.length}/${EPI.length}</span></h2><ul class="small notes">${epi}</ul>
-            <h2>困境 <span class="px">${m.dil.length}/${Object.keys(DILEMMAS).length}</span></h2><ul class="small notes two">${dil}</ul>`;
+        const nDil = Object.keys(DILEMMAS).length;
+        let body = '';
+        if (notesTab === 'sum') {
+            const bar = (tab, name, n, tot) => `<li class="nrow" data-ntab="${tab}"><b class="name">${name}</b><span class="nbar"><i style="width:${tot ? Math.round(n * 100 / tot) : 0}%"></i></span><span class="px">${n}/${tot}</span></li>`;
+            const grp = (f) => { const cs = all.filter(f); return [cs.filter(c => m.cases[c.id]).length, cs.length]; };
+            const [wn, wt] = grp(c => SH.CASES.includes(c) && !isJg(c.pattern)), [jn, jt] = grp(c => SH.CASES.includes(c) && isJg(c.pattern)), [en, et] = grp(c => !SH.CASES.includes(c));
+            body = `<ul class="small notes">${bar('case', '外感病人', wn, wt)}${bar('case', '雜病病人', jn, jt)}${bar('case', '眼病病人', en, et)}
+                ${withCard.length ? bar('card', '養生小卡', gotCard.length, withCard.length) : ''}${bar('card', '穴位小卡', xk.filter(id => mx.includes(id)).length, xk.length)}${bar('card', '奇經八脈', mq.length, QIJING.length)}
+                ${bar('ach', '成就', m.ach.length, ACH.length)}${bar('epi', '心法', m.epi.length, EPI.length)}${bar('epi', '困境', m.dil.length, nDil)}</ul>
+                <div class="small dim" style="margin-top:6px">點一列，翻到那一頁。</div>`;
+        } else if (notesTab === 'case') {
+            const res = (c) => m.cases[c.id];
+            const keep = (c) => notesF === 'all' || (notesF === 'good' ? res(c) && GOOD4.includes(res(c)) : notesF === 'bad' ? res(c) && !GOOD4.includes(res(c)) : !res(c));
+            const row = (c) => { const o = res(c), what = SH.CASES.includes(c) ? SH.PATTERNS[c.pattern].name : `${c.disease}（${c.modern}）`;
+                return li(o, `<b class="name">${c.name}</b>　${what}　<span class="${GOOD4.includes(o) ? 'up' : 'down'}">${o}</span>`); };
+            /* 分組：外感照六經、雜病照《金匱》篇次、眼病一組 */
+            const groups = JING.map(j => [j + '病', SH.CASES.filter(c => !isJg(c.pattern) && jingOf(c.pattern) === j)])
+                .concat(JF.jg.map(p => [pianShort(p.name), SH.CASES.filter(c => isJg(c.pattern) && SH.PATTERNS[c.pattern].pian === p.name)]))
+                .concat([['溫疫', SH.CASES.filter(c => isWen(c.pattern))], ['眼病', EY.CASES]]).filter(([, cs]) => cs.length);
+            const chips = [['all', '全部'], ['good', '治好'], ['bad', '沒治好'], ['none', '還沒遇到']].map(([k, n]) => `<button class="btn${notesF === k ? ' on' : ''}" data-nf="${k}">${n}</button>`).join('');
+            const list = groups.map(([g, cs]) => { const show = cs.filter(keep); if (!show.length) return '';
+                return sec(g, cs.filter(c => res(c)).length, cs.length, '', show.map(row).join(''), 'two'); }).join('');
+            body = `<div class="ntabs">${chips}</div><div class="small hint">看過 ${seen}/${all.length} 位，只記最好的一次結果。</div>${list || '<div class="small dim" style="margin-top:8px">這一類還沒有。</div>'}`;
+        } else if (notesTab === 'card') {
+            body = (withCard.length ? sec('養生小卡', gotCard.length, withCard.length, '業餘難度看完病人時收下', withCard.map(c => li(m.cards.includes(c.id), `<b class="name">${c.name}</b>　${c.card}${cardXue(c, true)}`)).join('')) : '')
+                + sec('穴位小卡', xk.filter(id => mx.includes(id)).length, xk.length, '練功打通經絡時學會，「經絡」頁可以翻看', xk.map(id => li(mx.includes(id), `<b class="name">${XUE[id].n}</b>　${JING12[XUE[id].j]}`)).join(''), 'two')
+                + sec('奇經八脈', mq.length, QIJING.length, '學到八脈交會穴就點亮', QIJING.map(q => li(mq.includes(q), `<b class="name">${q}</b>`)).join(''), 'two');
+        } else if (notesTab === 'ach') {
+            body = sec('成就', m.ach.length, ACH.length, '', ACH.map(a => { const got = m.ach.includes(a.id);
+                return `<li class="${got ? '' : 'dim'}"><b class="${got ? 'name' : ''}">${got ? a.name : '？？？'}</b>　${a.desc}</li>`; }).join(''));
+        } else {
+            body = sec('心法', m.epi.length, EPI.length, '', EPI.map(e => li(m.epi.includes(e.id), `<b class="name">${e.name}</b>　${e.desc}`)).join(''))
+                + sec('困境', m.dil.length, nDil, '', Object.keys(DILEMMAS).map(id => li(m.dil.includes(id), `<b class="name">${DILEMMAS[id].title}</b>`)).join(''), 'two');
+        }
+        const tabs = NOTE_TABS.map(([k, n]) => `<button class="btn${notesTab === k ? ' on' : ''}" data-ntab="${k}">${n}</button>`).join('');
+        return `<div class="notesbox"><div class="small hint">行醫 <b class="px">${m.runs}</b> 輪，成書 <b class="px">${m.books}</b> 部。札記記在這台裝置的瀏覽器裡。</div>
+            <div class="ntabs">${tabs}</div>${body}</div>`;
     }
-
+    document.addEventListener('click', (e) => {
+        const t = e.target.closest('[data-ntab],[data-nf]'), box = t && t.closest('.notesbox');
+        if (!box) return;
+        if (t.dataset.ntab) notesTab = t.dataset.ntab;
+        else notesF = t.dataset.nf;
+        box.outerHTML = notesHTML();
+    });
     /* ================= 對話橫帶 ================= */
     /* 小頭像放大成半身：去掉底色方塊，鏡頭拉遠到肩膀 */
     const bustSVG = (svg) => svg.replace('viewBox="34 20 52 52"', 'viewBox="28 16 64 70"').replace(/<rect[^>]*\/>/, '');
@@ -15380,7 +16694,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         else if (npcFace(who)) { face.classList.remove('fig'); face.style.backgroundImage = `url('${npcFace(who)}')`; face.classList.remove('hidden'); }
         else if (fig) { face.innerHTML = bustSVG(fig); face.classList.remove('hidden'); }
         else { face.classList.add('hidden'); }
-        const ghost = who === EYM || who === '李時珍';          // 書中師：淡影，名字後面標「書中」
+        const ghost = who === EYM || who === '李時珍' || who === '吳又可';          // 書中師：淡影，名字後面標「書中」
         face.classList.toggle('ghost', ghost);
         $('#dlg-name').textContent = who === 'patient' ? (V ? V.c.name + '：' : '') : (who ? who + (ghost ? '（書中）' : '') + '：' : '');
         fullText = l.text;
@@ -15740,6 +17054,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
        《傷寒論》開局就會；《目經大成》要先遇到眼病病人、讀書結識黃庭鏡（LEARN、needBook）；
        《金匱要略》立業章起可讀；《本草綱目》杜掌櫃開始供藥後可讀。加新書：在 BOOKS 加一筆，並在 bookOpen 寫什麼時候能讀。 */
     const LSZ = '李時珍';
+    const WYK = '吳又可';          // 書中師（2026-11-30，溫疫）
     const BOOKS = {
         sh: { name: '《傷寒論》', short: '傷寒', who: '張仲景', how: '開局就會',
               lv: ['外感看診', '定證少耗心神 1', '方證相應時，纏綿未解的機率減半'] },
@@ -15750,6 +17065,8 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
                      narr('往後開方，除了《傷寒》的十二類，我也能翻《金匱》的病篇了。')] },
         eye: { name: '《目經大成》', short: '目經', who: EYM, how: '遇到第一位眼病病人之後',
                lv: ['眼病看診', '察目看錯時，書中師提點一句，不再耗心神', '慢性眼病每次回診，信任多 +2'] },
+        wen: { name: '《溫疫論》', short: '溫疫', who: WYK, how: '盛年之後的那場溫疫，師父交給我',
+               lv: ['溫疫看診；選方時開放《溫疫論》', '待定', '待定'] },
         bc: { name: '《本草綱目》', short: '本草', who: LSZ, how: '杜掌櫃開始供藥之後，到書肆買來研讀',
               lv: ['本草圖鑑的卡片看得到歸經與功效', '藥材品質升一級', '藥材品質再升一級，杜掌櫃留道地藥材給我'],
               meet: [narr('杜掌櫃的藥送來那晚，我把藥一味一味倒在桌上，才發現好些我只認得名字。'),
@@ -15871,6 +17188,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         if (S.flags.duSupply && herbQ() > (S.flags.hq || 0)) { const q = herbQ(); S.flags.hq = q; return story('藥材', `杜掌櫃送來${HQ[q]}等藥材`, DU_UP(q), dayStart); }
         if (S.debt > 0 && S.debtDays >= 3 && !S.flags.debtWarn) { S.flags.debtWarn = true; return story('藥錢', DU, DEBT_WARN, dayStart); }
         if (S.debt > 0 && S.debtDays >= 7 && !S.flags.duCold) { S.flags.duCold = true; S.hqBoost = 0; S.fame -= 2; return story('藥錢', DU, DEBT_COLD, dayStart); }
+        if (!S.plague) {          // 疫中先顧眼前的病人，這些事留到疫後的第一天（2026-11-30）
         const ln = lifeNewsNext();          // 長期病人的消息：缺席、訃聞
         if (ln) return story(ln.big, ln.sub, ln.lines, dayStart);
         if ((S.flags.thanksQ || []).length) return thanksScene(S.flags.thanksQ.shift());
@@ -15883,6 +17201,8 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         if ((S.flags.malQ || []).length) return dispute(S.flags.malQ.shift()); // 病家上門理論
         const hc = Object.values(P).find(p => p.status === 'waiting' && p.due <= S.day && houseNeed(p));
         if (hc) return houseCall(hc);                                          // 出診：重症的病人下不了床
+        }
+        if (S.plague && plagueSick()) return;
         saveGame();
         S.news = [];
         const back = [];
@@ -15898,40 +17218,48 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
             } else if (p.lost) { p.status = 'lost'; p.outcome = '沒有回診'; metaCase(p); S.fame -= 2; if (!S.epi.includes('mortal')) addSpirit(-4); S.news.push(`${p.c.name}沒有回診。那帖藥後來怎麼樣了，我不會知道。`); }
             else back.push(p);
         });
-        const arr = (S.arr[S.chDay] || []).map(id => { P[id] = mk(id); lifeSchedule(P[id]); return P[id]; });
-        S.queue = back.concat(arr);
+        const left = S.plague ? plagueLeft() : [];        // 疫中：昨天沒輪到的新病人
+        const arr = (S.arr[S.chDay] || []).filter(id => !P[id]).map(id => { P[id] = mk(id); if (S.plague) P[id].plague = S.plague.key; lifeSchedule(P[id]); return P[id]; });
+        if (S.plague) S.plague.seen = 0;
+        S.queue = back.concat(left, arr);
         const future = Object.keys(S.arr).some(d => +d > S.chDay && S.arr[d].length);
-        if (!S.queue.length && !future) return chapterEnd();          // 這一章的病人都結案了
+        if (!S.queue.length && !future) return S.plague ? plagueEnd() : chapterEnd();          // 這一章（或這一場疫）的病人都結案了
         /* 回音：上一章的抉擇，在這一章的第一天浮現。後果在 startChapter 已經結算（有場景的也演過了），這裡只把文字列出來 */
         if (S.chDay !== 1) S.echoNote = [];
-        const echoes = S.echoNote || [];
         hud();
         showVeil(`${chOf().name}　第${CN[S.chDay] || S.chDay}個門診日`, S.queue.length ? `候診 ${S.queue.length} 位` : '今天沒有病人上門');
-        morning((mnote) => {          // 2026-11-22：開門前先在白天的醫館做一件事，做完才到候診長凳
-        const li = S.queue.map(p => `<li><div class="face" style="background-image:url('${faceOf(p)}')"></div>
-            <div class="who"><span class="name">${p.c.name}</span> <span class="small hint">${p.c.type}</span></div>
-            <span class="tag${p.status === 'waiting' ? ' back' : ''}">${p.status === 'waiting' ? (p.chainIdx === 0 && p.stage ? '老病人' : '回診') : '新病人'}</span></li>`).join('');
+        morning((mnote) => { benchNote = mnote; dayBench(true); });          // 2026-11-22：開門前先在白天的醫館做一件事，做完才到候診長凳
+    }
+    /* 候診長凳（2026-11-30 從 dayStart 拆出來：疫中煮完一鍋藥，回到這裡重畫） */
+    let benchNote = '';
+    function dayBench(first) {
+        const echoes = S.echoNote || [], mnote = benchNote;
         const news = S.news.map(t => `<div class="down small" style="margin-top:6px">${t}</div>`).join('');
         const warn = S.spirit < 20 ? '<div class="down small" style="margin-top:6px">心神不足二十。今天每一診能問的都會少一項。</div>' : '';
+        const pot = S.plague && S.queue.some(p => p.status === 'new');
         teachSoon('day');
         if (S.flags.duMet) teachSoon('herbs');
         if (S.ch >= 1) teachSoon('menu');
         if (S.energy < 30 || S.spirit < 30) teachSoon('tired');
         panel(`<h3>${chOf().name}　第 ${S.chDay} 個門診日 <span>候診 <span class="px">${S.queue.length}</span> 位</span></h3>
             ${mnote ? `<div class="note small" style="margin:0 0 8px"><b class="hint">早上</b>　${mnote}</div>` : ''}
-            ${echoes.map(e => `<div class="note small" style="margin:0 0 8px"><b class="hint">回音</b>　${e.t}</div>`).join('')}
+            ${echoes.map(e => `<div class="note small" style="margin:0 0 8px"><b class="hint">回音</b>　${e.t}</div>`).join('')}${S.plague ? plagueBench() : ''}
             ${S.queue.length ? `<div class="bench" style="background-image:url('${ART}bg-s-bench.webp')">${S.queue.map((p, i) => `<button class="bp" data-bq="${i}" style="background-image:url('${faceOf(p)}')" title="${p.c.name}　${p.c.type}"><span>${p.c.name}<i>${p.status === 'waiting' ? (p.chainIdx === 0 && p.stage ? '老病人' : '回診') : ''}</i></span></button>`).join('')}</div>
             <div class="small dim">點長凳上的人，就請他先進來；直接按「開始看診」照排隊的順序。</div>` : '<div class="dim">今天沒有病人上門。</div>'}${news}${warn}
             <div class="small dim" style="margin-top:8px">新病人耗精力 10，還要從頭問診，耗心神較多。回診每位耗精力 3、心神 ${S.app.on ? '1（小滿幫忙記錄）' : '2'}。</div>
-            <div class="foot"><button class="btn go px" id="next">${S.queue.length ? '開始看診' : '過這一天'}</button></div>`);
-        const lines = echoes.filter(e => !e.seen).map(e => narr(e.t));
-        if (S.news.length) lines.push(narr(S.news[0]));
-        else lines.push(narr(S.queue.some(p => p.status === 'waiting') ? '候診的人裡，有幾張熟面孔。' : '新的一個門診日。'));
-        if (S.spirit < 20 && isEasy()) lines.push(S.ch === 0 ? { who: SHM, text: '你臉色不好。醫者自己心神不寧，是看不清病人的。' } : narr('我想起師父說過：醫者自己心神不寧，是看不清病人的。'));
-        speak(lines);
+            <div class="foot">${pot ? '<button class="btn" id="pot">煮一鍋藥</button>' : ''}<button class="btn go px" id="next">${S.queue.length ? '開始看診' : '過這一天'}</button></div>`);
+        if (first) {
+            const lines = echoes.filter(e => !e.seen).map(e => narr(e.t));
+            const pl = S.plague && PLAGUE[S.plague.key].day && PLAGUE[S.plague.key].day[S.chDay];
+            if (pl) lines.push(...linesOf(pl));
+            if (S.news.length) lines.push(narr(S.news[0]));
+            else if (!pl) lines.push(narr(S.queue.some(p => p.status === 'waiting') ? '候診的人裡，有幾張熟面孔。' : '新的一個門診日。'));
+            if (S.spirit < 20 && isEasy()) lines.push(S.ch === 0 ? { who: SHM, text: '你臉色不好。醫者自己心神不寧，是看不清病人的。' } : narr('我想起師父說過：醫者自己心神不寧，是看不清病人的。'));
+            speak(lines);
+        }
         $('#next').onclick = nextPatient;
+        if ($('#pot')) $('#pot').onclick = () => potPick('');
         $$('#panel [data-bq]').forEach(b => b.onclick = () => { const q = S.queue.splice(+b.dataset.bq, 1)[0]; S.queue.unshift(q); nextPatient(); });
-        });
     }
     function thanksScene(pid) {
         const p = P[pid];
@@ -15945,7 +17273,9 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         $('#next').onclick = () => { addSpirit(3); hud(); dayStart(); };
     }
     function nextPatient() {
+        if (S.plague && S.plague.seen >= plgCap()) S.queue = S.queue.filter(p => p.status !== 'new');        // 疫中：今天細看的新病人到上限了，其餘明天
         if (!S.queue.length) {
+            if (S.plague) return street();
             if (S.ch === 4 && S.chDay === 1 && !S.flags.seen_aging) return dilemma('aging');        // 晚年的第一天，多一個困境
             return (S.chDay === 2 && !S.dil[S.ch]) ? dilemma() : street();                           // 每章第二天看完診，遇上一次困境；之後上街
         }
@@ -15958,6 +17288,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         hud();
         /* 看診耗精力：新病人 10，回診 3。三秒停頓法：新病人進門先定一定神 */
         if (V.status === 'new' || V.held) {
+            if (S.plague && V.status === 'new') S.plague.seen++;
             addEnergy(meri('sjpc') ? -8 : -10);          // meri sjpc：通三焦・心包，新病人少耗 2
             if (S.epi.includes('pause')) addSpirit(2);
             hud();
@@ -16287,7 +17618,8 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
             return p && GOOD4.includes(p.outcome)
                 ? [{ text: '我拍過胸脯的那一家人提著謝禮上門，後頭還跟著兩位鄰居。' }, { text: '鄰居開口的第一句話是：大夫，聽說你敢保證。我這個病，你也給我保證一個。' }]
                 : [{ text: '我保證過會治好的那位病人沒有好。他的家人站在診間門口，沒有進來。' }, { text: '他只說了一句：大夫，那天你說一定會好的。說完就走了。街上的人都聽見了。' }]; },
-        collapse: () => [{ text: '那一夜之後，我病了一場。來看我的是母親。' }, { text: '她把藥碗端到我手上，說：你給別人開了那麼多方子，自己的身子倒不會看。' }],
+        collapse: () => (S.flags.motherGone ? [{ text: '那一夜之後，我病了一場。守在榻邊的是小滿。' }, { text: '他把藥碗端到我手上，說：師父，您給別人開了那麼多方子，自己的身子倒不會看。' }, { text: '這句話，從前是母親說的。' }]
+            : [{ text: '那一夜之後，我病了一場。來看我的是母親。' }, { text: '她把藥碗端到我手上，說：你給別人開了那麼多方子，自己的身子倒不會看。' }]),
         refuse: () => [{ text: '門外來了一群人，褲腳上都是泥。帶頭的那位我認得，是那天在門外排隊的人。' }, { text: '他說：大夫，我把村裡走得動的都帶來了。我跟他們說，這位大夫不看錢。' }],
         silence: () => [{ text: '候診的人裡，有幾位我在那位老大夫的診間外見過。他們坐得很靠邊，像是怕被人認出來。' }, { text: '我沒有多問，照樣一位一位看。' }],
         apprentice: () => [{ who: APP, text: '師父，上回那位病人回來了。他說吃了我的方子，夜裡能睡了。' }, { who: '我', text: '嗯。是你的方子。' }, { text: '從那天起，小滿看診，敢說自己的想法了。' }]
@@ -16409,6 +17741,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
     }
     /* 醫死人（2026-11-26，佑彥：照順序做；文字是 Claude 起草）：只有危重的外感證會走到這一步。why 是那一夜的樣子，一句話 */
     const GRAVE = {
+        wychuanwei: '她本是溫疫邪毒傳胃，舌黑生刺，一日三變。我開的藥沒有及時把邪毒下掉，第二天夜裡，人就沒了。',      // 溫疫（2026-11-30，Claude 起草）
         shaoyin: '他本是少陰病，手足冰冷、整天只想睡，陽氣已經很弱。我開的藥沒有扶住陽氣，夜裡手腳冷過了膝肘，就沒有再醒來。',
         jueyin: '他本是厥陰寒厥，手足厥冷。我開的藥沒有溫通血脈，夜裡冷到了心口，人就走了。',
         shuifan: '他本是少陰陽虛、水氣泛溢。我開的藥沒有溫陽化水，水氣上凌，夜裡喘得躺不下，天亮前走了。',
@@ -16431,7 +17764,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         changyong: '他本是腸癰，熱毒瘀血結在腸中。我開的藥沒有把它瀉下去，膿成了、腸子潰了，整個肚子硬得像板，燒了兩天兩夜，人就沒了。'
     };
     /* 危重證的死證條文（條文版編號，已和 shanghan.json 逐字核對）。公堂那一段引出來 */
-    const GRAVE_Q = {"shaoyin":"少陰病，惡寒，身踡而利，手足逆冷者，不治。","jueyin":"傷寒六七日，脈微，手足厥冷，煩躁，灸厥陰，厥不還者，死。","shuifan":"少陰病，六七日，息高者，死。","hanshi":"少陰病，四逆，惡寒而身踡，脈不至，不煩而躁者，死。","huatuo":"少陰病，下利止而頭眩，時時自冒者，死。","daiyang":"少陰病，下利止而頭眩，時時自冒者，死。","geyang":"少陰病，四逆，惡寒而身踡，脈不至，不煩而躁者，死。","dajiexiong":"結胸證悉具，煩躁者亦死。","fu":"傷寒，若吐，若下後，不解，不大便五六日，上至十餘日，日晡所發潮熱，不惡寒，獨語如見鬼狀。若劇者，發則不識人，循衣摸床，惕而不安，微喘直視，脈弦者生，濇者死。微者，但發熱譫語者，大承氣湯主之。若一服利，則止後服。","zhouzao":"少陰病，四逆，惡寒而身踡，脈不至，不煩而躁者，死。","fanzao":"少陰病，脈微細沉，但欲臥，汗出不煩，自欲吐，至五六日，自利，復煩躁不得臥寐者，死。","louhan":"發汗多，若重發汗者，亡其陽，譫語，脈短者死；脈自和者不死。","jingkuang":"發汗多，若重發汗者，亡其陽，譫語，脈短者死；脈自和者不死。","xuanyin":"少陰病，六七日，息高者，死。","xiajiao":"傷寒，六七日不利，便發熱而利，其人汗出不止者，死。有陰無陽故也。","changyong":"其脈遲緊者，膿未成，可下之，當有血。脈洪數者，膿已成，不可下也。"};
+    const GRAVE_Q = {"wychuanwei":"設此證不服藥，或投緩劑，羈遲二三日必死","shaoyin":"少陰病，惡寒，身踡而利，手足逆冷者，不治。","jueyin":"傷寒六七日，脈微，手足厥冷，煩躁，灸厥陰，厥不還者，死。","shuifan":"少陰病，六七日，息高者，死。","hanshi":"少陰病，四逆，惡寒而身踡，脈不至，不煩而躁者，死。","huatuo":"少陰病，下利止而頭眩，時時自冒者，死。","daiyang":"少陰病，下利止而頭眩，時時自冒者，死。","geyang":"少陰病，四逆，惡寒而身踡，脈不至，不煩而躁者，死。","dajiexiong":"結胸證悉具，煩躁者亦死。","fu":"傷寒，若吐，若下後，不解，不大便五六日，上至十餘日，日晡所發潮熱，不惡寒，獨語如見鬼狀。若劇者，發則不識人，循衣摸床，惕而不安，微喘直視，脈弦者生，濇者死。微者，但發熱譫語者，大承氣湯主之。若一服利，則止後服。","zhouzao":"少陰病，四逆，惡寒而身踡，脈不至，不煩而躁者，死。","fanzao":"少陰病，脈微細沉，但欲臥，汗出不煩，自欲吐，至五六日，自利，復煩躁不得臥寐者，死。","louhan":"發汗多，若重發汗者，亡其陽，譫語，脈短者死；脈自和者不死。","jingkuang":"發汗多，若重發汗者，亡其陽，譫語，脈短者死；脈自和者不死。","xuanyin":"少陰病，六七日，息高者，死。","xiajiao":"傷寒，六七日不利，便發熱而利，其人汗出不止者，死。有陰無陽故也。","changyong":"其脈遲緊者，膿未成，可下之，當有血。脈洪數者，膿已成，不可下也。"};
     /* 誤治直接致死（2026-11-29，Claude 起草）：條文明說「下之則死、強發之、除中必死」的誤治，第一帖就致命。
        第二章起、非業餘、非教學；病人不會回診，隔天報喪、告官（同 deathCourt） */
     const FATAL = {"shaoyin+mahuang":{"t":"一發汗，冷汗流個不停，手腳冰到膝肘，鼻子滲出血來。","why":"他本是少陰病，陽氣已經很弱。我卻強發他的汗，那一夜他鼻子、嘴角滲出血來，手腳冰冷，天亮前就走了。","q":"少陰病，但厥，無汗，而強發之，必動其血，未知從何道出，或從口鼻，或從目出，是名下厥上竭，為難治。"},"jueyin+chengqi":{"t":"攻下之後瀉了兩回，人一下子虛脫，手腳冰冷。","why":"他本是血虛寒厥，肚子是軟的、脈是虛的。我卻當成裡實給他攻下，瀉了兩回，人就虛脫了。","q":"傷寒五六日，不結胸，腹濡，脈虛復厥者，不可下，此亡血，下之死。"},"louhan+mahuang":{"t":"又發一次汗，汗像水一樣流，夜裡開始說胡話。","why":"他本來就汗漏不止，我又給他發了一次汗。汗像水一樣流，到了夜裡，他開始說胡話，脈短得摸不清，就走了。","q":"發汗多，若重發汗者，亡其陽，譫語，脈短者死；脈自和者不死。"},"yin+huangqin":{"t":"吃了黃芩湯，他反而突然胃口大開，家人還很高興。","why":"他本是太陰虛寒，肚子應該冷、應該吃不下。我給他吃了清熱的黃芩湯，他反而突然能吃了，家人還高興。三天後，人就走了。後來我才知道，那叫除中。","q":"傷寒脈遲，六七日，而反與黃芩湯徹其熱，脈遲為寒，今與黃芩湯，復除其熱，腹中應冷，當不能食，今反能食，此為除中，必死。"},"shaoyin+huangqin":{"t":"吃了黃芩湯，他反而突然胃口大開，家人還很高興。","why":"他本是少陰虛寒，胃氣已經很弱。我給他吃了清熱的黃芩湯，他反而突然能吃了。三天後，人就走了。後來我才知道，那叫除中。","q":"傷寒脈遲，六七日，而反與黃芩湯徹其熱，脈遲為寒，今與黃芩湯，復除其熱，腹中應冷，當不能食，今反能食，此為除中，必死。"}};
@@ -16448,7 +17781,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
             { text: '天還沒亮，有人一下一下拍著醫館的門。' },
             { text: `${name}的家人站在門外，頭上纏著白布。「人，昨夜走了。」` },
             { text: (p && p.fatal && FATAL[p.fatal] ? FATAL[p.fatal].why : GRAVE[p && p.c.pattern]) || '我開的藥，沒有把他拉回來。' },
-            ...(p && (p.fatal ? FATAL[p.fatal] : GRAVE_Q[p.c.pattern]) ? [{ text: '那一夜，我翻開師父的書，看見這一條：' + (p.fatal ? FATAL[p.fatal].q : GRAVE_Q[p.c.pattern]) }] : []),
+            ...(p && (p.fatal ? FATAL[p.fatal] : GRAVE_Q[p.c.pattern]) ? [{ text: (isWen(p.c.pattern) ? '那一夜，我翻開《溫疫論》，看見這一條：' : '那一夜，我翻開師父的書，看見這一條：') + (p.fatal ? FATAL[p.fatal].q : GRAVE_Q[p.c.pattern]) }] : []),
             { text: '三天後，縣衙的差役送來傳票。' },
             { text: `公堂上，縣太爺把我的病歷簿翻到${name}那一頁，問我：這幾帖方子，是怎麼開的？` },
             { text: blamed ? '他又翻到我推說病人不忌口的那幾頁，看了我很久，沒有再問。' : '我一句一句答。答得出來的，都是我錯在哪裡。' },
@@ -17036,6 +18369,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         const pick = (arr) => arr[S.day % arr.length];
         if (S.ch === 0) return { who: '師父', text: pick(['我去師父房裡坐了一會。他在抄書，頭也沒抬，只把一盞茶推到我這邊。', '師父在院子裡曬藥。我蹲下來幫著翻，他說：翻藥和看病一樣，急不得。']) };
         if (S.ch <= 2) return { who: '母親', text: pick(['我回家吃了一頓飯。母親沒問診間的事，只問我瘦了沒有。', '母親在門口剝豆子。我坐在旁邊幫著剝，誰也沒說話。', '母親把我當年背她求醫的事又說了一遍。她說，那一路上，她其實是醒著的。']) };
+        if (S.ch === 3 && S.flags.motherGone) return { who: '母親的墳', text: pick(['我到母親墳前坐了一會。墳上的草，又長出來了一些。', '我在母親墳前把這幾天的病人說了一遍。說到一半，自己笑了：她從來不問診間的事。']) };
         if (S.ch === 3) return { who: '母親', text: pick(['母親的眼睛也看不清了。我替她看了看，她說：你看別人看了大半輩子，總算輪到我。', '我陪母親在門口坐到天黑。她的手很輕，我握了很久。']) };
         if (S.flags.friend === '老陳' && S.dil.includes('terminal')) return { who: '老陳的田', text: '我到老陳的田邊站了一會。田有人接著種了，是他的孫子。' };
         if (chenOf()) return { who: '老陳', text: pick(['我去看了老陳。他坐在田埂上曬太陽，說：大夫，你也老了。', '老陳留我吃飯。桌上那盤雞蛋，和許多年前他提來診間的一樣。']) };
@@ -17353,7 +18687,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         { t: '善始善終：這一章至少治好兩位病人，沒有一位因我而死。', ok: (g) => g.good >= g.need(2) && !g.died }
     ];
     function goalTally() {
-        const L = Object.values(P).filter(p => p.firstCh === S.ch);
+        const L = Object.values(P).filter(p => p.firstCh === S.ch && !p.plague);
         return { good: L.filter(p => GOOD3.includes(p.outcome)).length, lost: L.filter(p => p.outcome === '沒有回診' && !p.malDied).length, died: L.filter(p => p.malDied).length, teach: S.chTeach || 0, need: (k) => Math.min(k, Math.max(1, L.length - 1)) };      // 每章病人少的難度（入門、業餘一章三位），要求跟著降：最多容許一位沒治好
     }
     function startChapter() {
@@ -17382,9 +18716,211 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         const goal = CH_GOAL[S.ch] ? [narr('這一章的心願　' + CH_GOAL[S.ch].t)] : [];
         story(`第${CN[S.ch + 1]}章　${chOf().name}`, CHAPTERS[S.ch].heart ? '心結　' + CHAPTERS[S.ch].heart : '', linesOf(CHAPTERS[S.ch].lines).concat(scenes, goal), dayStart, CHAPTERS[S.ch].bg);
     }
+    /* ================= 時疫（插章，2026-11-30 佑彥定；規劃見 文件/規劃-時疫章.md） =================
+       兩場疫各插在兩章之間（ch：插在第幾章開始之前；chapterEnd 把 S.ch 加一之後檢查）。疫中沿用門診日，只在幾處分岔（S.plague）：
+       一、分診：每天能細看的新病人有上限（plgCap），沒輪到的留到隔天（waitN）；危重的等過一夜更重、等過兩夜病逝（業餘不會）。
+       二、一鍋藥：候診時可以「煮一鍋藥」，今天還沒看的新病人都喝同一首方，隔天回診揭曉；不滿意照回診更方。
+       三、藥材存量：麻黃、石膏、附子、大黃各有存量，用完向杜掌櫃高價調（每份金錢 −3）。
+       四、染疫：非業餘，疫中透支兩次以上，主角病倒一天，那天不開門。不會死。
+       疫中病人記 p.plague；不算進章的心願與章末名單，planChapter 也不會排到他們。疫中的公堂、病家理論等，留到疫後的第一天 */
+    const PLAGUE = {};          // 兩場疫的內容：han 寒疫（立業之後），wen 溫疫（盛年之後）
+    /* 寒疫（2026-11-30；劇情與十位病人 Claude 起草，證與結果沿用已審的證，佑彥 2026-11-30 審過）：依《傷寒論》序「傷寒十居其七」。
+       arr：四天各來幾位（第三天最兇）；stock：疫中四味藥的存量；pots：一鍋藥可以選的方 */
+    PLAGUE.han = { ch: 2, name: '寒疫', sub: '傷寒十居其七', bg: 'bg-o-plague.webp',
+        ids: ['mengda', 'zoujie', 'weigong', 'xiongda', 'jiangxian', 'xiaoqiao', 'nibao', 'yaopo', 'tangsao', 'shulao'], arr: [3, 3, 3, 1],
+        stock: { 麻黃: 4, 石膏: 3, 附子: 3, 大黃: 2 },
+        pots: ['mahuang', 'daqinglong', 'gegen', 'baihurenshen', 'xiaochaihu', 'lizhong', 'sini'],
+        intro: () => [narr('招牌掛到第幾年，我記不清了。只記得那一年的冬天特別長。'),
+            narr('城外三個村子相繼起了病。先是怕冷發熱，後來有人說胡話，有人一睡就沒再醒來。'),
+            narr('那天夜裡有人敲門。一個年輕人背著發燒的老人，站在門外喘著氣，鞋上全是泥。'),
+            narr('我看著他，像看見了許多年前的自己。'),
+            narr('送走他們，我把仲景的序又讀了一遍：「建安紀年以來，猶未十稔，其死亡者，三分有二，傷寒十居其七。」'),
+            narr('天還沒亮，醫館門口就排起了長隊。'),
+            ...(isEasy() ? [narr('我想起師父說過：病是同一種病，走到哪一經，人人不同。先看最急的。')] : [])],
+        day: {
+            1: () => (chenWas() === 'good' ? [narr('隊伍裡有張熟面孔。老陳扶著兩個村裡人來，說：大夫，我把信得過的都帶來了。')]
+                : [narr('長凳坐不下，人沿著牆根排到了巷口。今天能細看的人有限，我得先挑。')]),
+            2: () => [{ who: DU, text: '麻黃、石膏、附子，城裡的藥行一天漲一次價。你那幾味，我替你留著，用完了再說。' }],
+            3: () => [narr('一早，同鄉的嬸子托人捎來一句話：村裡也起了疫，你娘沒事，叫你別回來，顧好眼前的人。'), narr('我把那句話在心裡唸了兩遍，開了門。')],
+            4: () => [narr('來的人少了。巷口那股煎藥的氣味，淡了一些。')]
+        },
+        end: () => [narr('又過了些日子，疫勢退了。巷口的長隊散了，只剩煎藥的氣味還留在牆上。'),
+            narr('我把這些日子的病歷簿從頭翻了一遍。有幾頁，我翻得很慢。'),
+            narr('仲景寫序的時候，宗族兩百多口，走了三分之二。我這幾天看的，還不到那個數目的零頭。'),
+            narr('那天夜裡，我在病歷簿的扉頁寫下第一行字。寫什麼，往後再說。先寫下來。')] };
+    /* 溫疫（2026-11-30，佑彥定故事：師父與我同去母親的村子；母親在第一批病人裡，師父用傷寒法發汗治不好，母親過世；
+       師父也染疫，把《溫疫論》交給我；疫後師父回舊居養病，捎話「好多了，別來」；晚年回舊居才知道師父疫後就走了）。
+       母親那一段是劇情，玩家不開方。開場一演完就結識書中師吳又可（S.learn.wen）。劇情 Claude 起草，佑彥 2026-11-30 審過 */
+    PLAGUE.wen = { ch: 3, name: '溫疫', sub: '此邪不在經', bg: 'bg-o-plague.webp',
+        ids: ['xiaxiu', 'yinsan', 'tangmu', 'zhaijiao', 'jinlao', 'pangsao', 'hangpo', 'yuxiao'], arr: [3, 2, 2, 1],
+        stock: { 麻黃: 3, 石膏: 4, 附子: 2, 大黃: 4 },
+        pots: ['dayuan', 'baihu', 'chengqi', 'yinchentang', 'mahuang', 'xiaochaihu'],
+        intro: () => {
+            S.learn.wen = true; S.flags.motherGone = true; S.flags.masterAway = true;
+            return [narr('盛年的最後幾年，又起了疫。這一回，起在母親的村子。'),
+                narr('消息傳到城裡那天，師父拄著拐杖來了。他的頭髮全白了，只說了一句：我跟你去。'),
+                narr('村口燒著說不出名字的煙，家家掩著門，門上掛著艾草，和許多年前一模一樣。'),
+                narr('我推開的第一扇門，是我家的門。'),
+                { bg: 'bg-o-bedside.webp', text: '母親躺在榻上，燒了兩天。先是冷得發抖，後來只熱不冷，一到傍晚就燒得認不得人。' },
+                narr('師父坐到榻邊，診了脈，看了舌頭。舌上一層白苔，厚得像抹了一層粉。他皺了一下眉。'),
+                { who: SHM, text: '還是那個法子。發汗，讓邪從表出去。' },
+                narr('和許多年前那一夜一樣，他守在榻邊，診了三次脈，改了兩次方。'),
+                narr('汗出來了。熱沒有退。'),
+                narr('第三天傍晚，母親睜開眼睛，喊了我的小名。像那一年一樣。'),
+                narr('然後就再也沒有睜開。'),
+                narr('師父在榻邊坐了很久。他的手一直按在母親的手腕上，好像還在等那一下脈。'),
+                { who: SHM, text: '汗出了，熱不退。這不是我認得的病。' },
+                { bg: 'bg-o-lamp.webp', text: '送走母親的那天夜裡，師父也燒起來了。' },
+                narr('他躺在榻上，從包袱裡摸出一部書，推到我手邊。'),
+                { who: SHM, text: '這一回，我教不了你了。去讀這本。' },
+                narr('書是吳又可的《溫疫論》。翻開第一節，就是這一句：「此邪不在經，汗之徒傷表氣，熱亦不減。」'),
+                narr('燈影裡，有一位清瘦的人抬起頭來。他沒有看我，看的是榻上的師父。'),
+                { who: WYK, text: '不是他錯了。這病，本來就不在你們讀的那一部書裡。' },
+                { who: WYK, text: '邪從口鼻進來，不在經絡，也不在臟腑，伏在膜原。汗不得，下也不得。要開達它。' },
+                narr('第二天，村裡的人把師父抬回他的舊居養病。他叫人捎話給我：別管我，先顧病人。'),
+                narr('醫館門口，又排起了長隊。')];
+        },
+        day: {
+            1: () => [narr('我照書上寫的看：先看舌苔，再問熱在什麼時候最重。'), ...(isEasy() ? [{ who: WYK, text: '舌上白苔如積粉，邪在膜原。不要急著發汗。' }] : [])],
+            2: () => [narr('捎去舊居的話回來了：好多了，別來。')],
+            3: () => [narr('今天的人最多。聽說有一位的舌頭，早上還是白的，中午就黃了。'), { who: WYK, text: '大凡客邪貴乎早治。該下的，別等。' }],
+            4: () => [narr('排隊的人少了。我想去看師父，捎去的話還是那一句：好多了，別來。')]
+        },
+        end: () => [narr('疫勢退了。我在病歷簿上記下母親的名字，記在第一頁。'),
+            narr('扉頁那一行字底下，我又寫了一行：師父沒有教的，書裡有；書裡沒有的，病人會教。'),
+            narr('我又託人捎話去師父的舊居。回來的還是那一句：好多了，別來。'),
+            narr('我便沒有去。')] };
+    const PLG_ID = (id) => Object.values(PLAGUE).some(g => g.ids.includes(id));
+    const plgCap = () => (isAmateur() ? 3 : 2);          // 一天細看幾位新病人
+    function plagueDue() {
+        return Object.keys(PLAGUE).find(k => PLAGUE[k].ch === S.ch && !(S.plagues || {})[k] && PLAGUE[k].ids.every(id => caseById(id)));
+    }
+    function plagueStart(k) {
+        const G = PLAGUE[k];
+        S.plague = { key: k, stock: clone(G.stock), over0: S.over, seen: 0, potN: 0, sick: false };
+        S.chDay = 1; S.arr = {};
+        let at = 0;
+        G.arr.forEach((n, i) => { S.arr[i + 1] = G.ids.slice(at, at + n); at += n; });
+        story(`插章　${G.name}`, G.sub, linesOf(G.intro), dayStart, G.bg);
+    }
+    /* 昨天沒輪到的新病人：再等一天。危重的等過一夜更重，等過兩夜就走了；其他人信任往下掉，掉太多就去別處求醫 */
+    function plagueLeft() {
+        const keep = [];
+        Object.values(P).filter(p => p.plague && p.status === 'new').forEach(p => {
+            p.waitN = (p.waitN || 0) + 1;
+            const grave = GRAVE[p.c.pattern] && !isAmateur();
+            if (grave && p.waitN >= 2) {
+                p.status = 'lost'; p.outcome = '疫中病逝'; p.plagueDied = true; metaCase(p); addSpirit(-6);
+                S.news.push(`${p.c.name}沒有等到我。昨夜，家人把人抬回去了。`);
+                return;
+            }
+            p.trust = clamp(p.trust - 8);
+            if (!grave && p.trust < 25) { p.status = 'lost'; p.outcome = '沒有回診'; metaCase(p); S.news.push(`${p.c.name}等不下去，到別處求醫了。`); return; }
+            if (grave) S.news.push(`${p.c.name}在長凳上等了一夜，更重了。`);
+            keep.push(p);
+        });
+        return keep;
+    }
+    /* 染疫：疫中透支兩次以上（業餘不會），病倒一天，那天不開門；今天該上門的人照樣來，坐在門外等 */
+    function plagueSick() {
+        if (isAmateur() || S.plague.sick || S.over - S.plague.over0 < 2) return false;
+        S.plague.sick = true;
+        (S.arr[S.chDay] || []).forEach(id => { if (!P[id]) { P[id] = mk(id); P[id].plague = S.plague.key; } });
+        story('染疫', '我病倒了一天', [narr('那天早上，我起不來了。額頭燙手，渾身的骨頭像被拆開又裝回去。'),
+            narr('門外的長凳坐滿了人。我隔著門板，聽見有人在咳，有人在哭。'), narr('那一天，醫館的門沒有開。')],
+            () => { addEnergy(20); addSpirit(-5); S.day++; S.chDay++; dayStart(); });
+        return true;
+    }
+    /* 藥材存量：開出去的藥含麻黃、石膏、附子、大黃，扣存量；不夠的向杜掌櫃高價調 */
+    function plagueUse(names, n) {
+        const st = S.plague && S.plague.stock;
+        if (!st) return [];
+        const out = [];
+        Object.keys(st).forEach(h => {
+            if (!names.includes(h)) return;
+            const use = Math.min(st[h], n), lack = n - use;
+            st[h] -= use;
+            if (lack) { S.money -= 3 * lack; out.push(`${h}用完了，向杜掌櫃高價調了 ${lack} 份，金錢 −${3 * lack}。`); }
+        });
+        return out;
+    }
+    const stockText = () => Object.entries(S.plague.stock).map(([h, n]) => `${h} ${n}`).join('　');
+    /* 候診長凳下的分診清單：每位新病人只看得到一句話（c.cue） */
+    function plagueBench() {
+        const nw = S.queue.filter(p => p.status === 'new');
+        const left = Math.max(0, plgCap() - S.plague.seen);
+        return `<div class="note small" style="margin:6px 0"><b class="hint">分診</b>　今天還能細看 <b class="px">${left}</b> 位新病人，沒輪到的明天再看；危重的等不了太久。藥材存量：${stockText()}
+            ${nw.length ? `<ul class="notes" style="margin-top:4px">${nw.map(p => `<li><b class="name">${p.c.name}</b>　${p.c.cue || p.c.type}${p.waitN ? `　<span class="down">已等 ${p.waitN} 天</span>` : ''}</li>`).join('')}</ul>` : ''}</div>`;
+    }
+    /* 一鍋藥：今天還沒看的新病人，都喝同一首方 */
+    function potPick(sel) {
+        const G = PLAGUE[S.plague.key], nw = S.queue.filter(p => p.status === 'new');
+        const f = sel && SH.FORMULAS[sel];
+        panel(`<h3>煮一鍋藥 <span>今天還沒看的新病人 <span class="px">${nw.length}</span> 位都喝這一鍋</span></h3>
+            <div class="small dim">一鍋藥省力（精力 −12、心神 −4），不必一位一位問診定證。證對上這首方的人會好轉，對不上的照樣會出事。隔天他們回來，才知道結果。</div>
+            <div class="grid" style="margin-top:8px">${G.pots.filter(k => SH.FORMULAS[k]).map(k => `<button class="btn${sel === k ? ' on' : ''}" data-pot="${k}"><b>${SH.FORMULAS[k].name}</b></button>`).join('')}</div>
+            <div class="stick">${eyInfo(f && f.name, f && (isAmateur() ? f.plainNote || f.note : f.note))}
+            <div class="foot"><button class="btn" id="back">回長凳</button><button class="btn go px" id="next" ${sel ? '' : 'disabled'}>就煮這一鍋</button></div></div>`);
+        $$('#panel [data-pot]').forEach(b => b.onclick = () => potPick(b.dataset.pot));
+        $('#back').onclick = () => dayBench(false);
+        $('#next').onclick = () => potApply(sel);
+    }
+    function potApply(fk) {
+        const f = SH.FORMULAS[fk], nw = S.queue.filter(p => p.status === 'new');
+        const names = rxHerbs(f.slots).map(h => SH.HERBS[h].name);
+        const notes = plagueUse(names, nw.length);
+        addEnergy(-12); addSpirit(-4);
+        litHerbs(names);
+        nw.forEach(p => {
+            const O = SH.OUTCOME[p.c.pattern], fam = famOf(fk), famO = !O[fk] && fam !== fk && O[fam] && O[fam].r === 'worse' ? O[fam] : null;
+            const o = O[fk] || famO || HARSH[fk] || O.other;
+            const res = { rx: `${f.name}（一鍋藥）`, cls: fk, r: o.r, t: o.t, q: o.q || '', fate: false, why: '', shown: false, pot: true };
+            if (res.r === 'cured' && fk === SH.PATTERNS[p.c.pattern].formula && (HUORAN[p.id] || []).length) { res.r = 'better'; res.t = '一鍋藥沒有照他的兼症加減，熱退了大半，兼症還在。'; }
+            const fk0 = p.c.pattern + '+' + fk;
+            if (FATAL[fk0] && !isAmateur()) { res.r = 'worse'; res.t = FATAL[fk0].t; res.fatal = fk0; }
+            else { const sd = sideOf(names, res.r, res.t, p.c.pattern); if (sd) { res.t += sd; res.side = sd; } }
+            p.results.push(res); p.status = 'waiting'; p.due = S.day + 1; p.round = 1; p.visits++; p.lastCh = S.ch; p.pot = fk;
+            p.lastRx = pickMode() ? { pick: f.name, fam: '' } : clone(f.slots);
+        });
+        S.plague.potN += nw.length;
+        S.queue = S.queue.filter(p => p.status !== 'new');
+        hud();
+        const left = S.queue.length;
+        panel(`<h3>一鍋${f.name}</h3><div>${nw.length} 位候診的人，每人盛了一碗。明天他們回來，才知道這一鍋對不對。</div>
+            ${notes.map(t => `<div class="small down" style="margin-top:6px">${t}</div>`).join('')}
+            <div class="foot"><button class="btn go px" id="next">${left ? '看回診的人' : '收拾藥鍋'}</button></div>`);
+        speak([narr(`灶上架起最大的那口鍋。${f.name}的藥氣，飄滿了整條巷子。`), narr('排隊的人一個接一個端著碗走過去。我沒有一位一位把脈，心裡有些不踏實。')]);
+        $('#next').onclick = nextPatient;
+    }
+    /* 疫勢退了：結算、心願，接回原本的章 */
+    function plagueEnd() {
+        V = null; hud();
+        const k = S.plague.key, G = PLAGUE[k];
+        const list = Object.values(P).filter(p => p.plague === k).sort((a, b) => a.firstDay - b.firstDay);
+        const good = list.filter(p => GOOD3.includes(p.outcome)).length, died = list.filter(p => p.plagueDied).length, mal = list.filter(p => p.malDied).length;
+        const potOk = list.filter(p => p.results && p.results[0] && p.results[0].pot && p.results[0].r === 'cured').length;
+        const keep = !S.plague.sick && !mal;
+        if (keep) { addSpirit(5); S.fame += 2; addPeace(1); S.flags.plagueKeep = (S.flags.plagueKeep || 0) + 1; }
+        S.flags.potSaved = (S.flags.potSaved || 0) + potOk;
+        S.plagues = S.plagues || {};
+        S.plagues[k] = { n: list.length, good, died, mal, potOk, sick: S.plague.sick };
+        S.dilLog.push(`${G.name}（治好 ${good}/${list.length} 位${died ? `，疫中病逝 ${died} 位` : ''}）`);
+        panel(`<h3>插章　${G.name}　終 <span>疫中看了 <span class="px">${list.length}</span> 位病人</span></h3>
+            <table class="rec small">${list.map(caseRow).join('')}</table>
+            <div class="small" style="margin-top:8px">治好 ${good} 位　疫中病逝 ${died} 位　因我而死 ${mal} 位　一鍋藥治好 ${potOk} 位${S.plague.sick ? '　我病倒了一天' : ''}</div>
+            <div class="small" style="margin-top:4px">心願　疫中守門：天天開門，沒有一位病人因我而死。<span class="${keep ? 'up' : 'down'}">${keep ? '達成（心神 +5、聲望 +2、修為 +1）' : '沒有達成'}</span></div>
+            <div class="foot"><button class="btn go px" id="next">疫過之後</button></div>`);
+        speak(linesOf(G.end));
+        $('#next').onclick = () => { S.plague = null; S.day++; addSpirit(10); addEnergy(10); plagueAfter(); };
+    }
+    function plagueAfter() {
+        const ps = PASSAGE[S.ch];
+        if (ps) return story('歲月流轉', '', ps.lines(), startChapter, ps.art);
+        startChapter();
+    }
     function chapterEnd() {
         V = null; hud();
-        const list = Object.values(P).filter(p => p.firstCh === S.ch || p.lastCh === S.ch).sort((a, b) => a.firstDay - b.firstDay);      // 長期病人這一章回來看過，也列進來
+        const list = Object.values(P).filter(p => !p.plague && (p.firstCh === S.ch || p.lastCh === S.ch)).sort((a, b) => a.firstDay - b.firstDay);      // 長期病人這一章回來看過，也列進來
         const last = S.ch === CHAPTERS.length - 1;
         teachSoon('chapter');
         const G = CH_GOAL[S.ch], gt = goalTally(), gok = G && G.ok(gt);
@@ -17400,9 +18936,8 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
             S.ch++;
             if (S.ch >= CHAPTERS.length) return ending();
             addSpirit(15); addEnergy(15); S.day++;
-            const ps = PASSAGE[S.ch];
-            if (ps) return story('歲月流轉', '', ps.lines(), startChapter, ps.art);
-            startChapter();
+            if (plagueDue()) return plagueStart(plagueDue());          // 兩章之間的時疫（2026-11-30）
+            plagueAfter();
         };
     }
     /* 章間過場（2026-11-24 丙，文字是 Claude 的草稿，等佑彥審）：換章時先演一小段歲月在醫館留下的痕跡，再進下一章的章首。
@@ -17645,7 +19180,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
             const over = S.ch >= CHAPTERS.length;
             R.innerHTML = `<h3>狀態</h3>
                 <div class="st-top"><div class="face">${heroImg()}</div>
-                    <div><span class="name">${$('#me-name').textContent}</span><br>業師：張仲景　書中師：${[S.learn.eye ? '黃庭鏡' : '', S.learn.bc ? LSZ : ''].filter(Boolean).join('、') || '尚未結識'}<br>${over ? '終章' : `第${CN[S.ch + 1]}章　${chOf().name}　第 ${S.chDay} 個門診日`}　${diffName()}</div></div>
+                    <div><span class="name">${$('#me-name').textContent}</span><br>業師：張仲景　書中師：${[S.learn.eye ? '黃庭鏡' : '', S.learn.bc ? LSZ : '', S.learn.wen ? WYK : ''].filter(Boolean).join('、') || '尚未結識'}<br>${over ? '終章' : `第${CN[S.ch + 1]}章　${chOf().name}　第 ${S.chDay} 個門診日`}　${diffName()}</div></div>
                 <div class="row"><span class="k">精力</span><span class="gauge"><i style="width:${S.energy}%"></i></span><span class="v px">${S.energy}<small>/100</small></span></div>
                 <div class="row"><span class="k">心神</span><span class="gauge sp"><i style="width:${S.spirit}%"></i></span><span class="v px">${S.spirit}<small>/100</small></span></div>
                 <div class="stats4"><span>醫術 <span class="name px">${S.skill}</span></span><span>修為 <span class="name px">${S.peace}</span>　${tierOf()}</span>
@@ -17893,13 +19428,55 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
             done([narr(o.log)].concat(pk ? [narr(pk)] : []));
         });
     }
+    /* 熟人介紹（2026-11-30 佑彥：說書老馬與說書的柏先生是同一間茶樓的前後輩；其他同行也一樣）。
+       同一組的人，先上門的在這裡看好了（結案，痊癒、保住視力或明顯改善），後來的人初診時多說一句是誰叫他來的，信任 +10，每位只說一次。
+       rel 是後來的人怎麼稱呼介紹人那一邊，nick 是介紹人的稱呼。KIN_SAY 指定兩人之間的話（鍵：介紹人>上門的人），沒指定的用通用句。文字 Claude 起草，佑彥 2026-11-30 審過 */
+    const KIN = [
+        { rel: '茶樓的', nick: { ma: '老馬', boxian: '柏先生', ying: '小鶯', liu6: '小六', c9: '沈先生' } },
+        { rel: '一起巡夜的', nick: { geng: '老馮', minlao: '老閔' } },
+        { rel: '開豆腐坊的', nick: { liusao: '柳嫂', doushen: '竇嬸' } },
+        { rel: '一起挑水的', nick: { wei: '老魏', guanshui: '阿管' } },
+        { rel: '坊裡的', nick: { tao: '陶師傅', dian: '小靛', yanran: '嚴師傅' } },
+        { rel: '渡口的', nick: { shui: '阿水', shuixian: '水仙', fanchuan: '老樊', cen: '老岑', mo: '莫嫂' } },
+        { rel: '櫃上的', nick: { hu: '胡帳房', c10: '溫先生' } },
+        { rel: '櫃上的', nick: { zhou: '老周', shaozh: '邵先生' } },
+        { rel: '繡坊的', nick: { c11: '秀姑', c13: '月娥', chuniang: '楚娘' } },
+        { rel: '班子裡的', nick: { biao2: '阿彪', tielian: '老鐵', c18: '玉笙' } },
+        { rel: '米行的', nick: { chumi: '阿杵', gongyuan: '龔員外', c8: '鄭老東家', youmi: '阿尤' } },
+        { rel: '酒樓的', nick: { cai: '老蔡', yinglou: '應掌櫃' } },
+        { rel: '同行的', nick: { c3: '萬掌櫃', alin: '阿麟' } },
+        { rel: '布莊的', nick: { zhuang: '莊少爺', c16: '錢老太太' } },
+        { rel: '衙門裡的', nick: { wen: '文遠', c2: '仲安' } },
+        { rel: '同是教書的', nick: { ke: '柯先生', c6: '許老先生' } },
+        { rel: '做瓷器的', nick: { duan: '段掌櫃', c15: '老鄧' } },
+        { rel: '坊裡的', nick: { xiang: '老項', qiyou: '戚掌櫃' } },
+        { rel: '驛站的', nick: { mafu: '小駱', yizu: '阿驛' } },
+        { rel: '做茶的', nick: { lan: '阿蘭', pengcha: '彭東家' } },
+        { rel: '做書的', nick: { fang: '方小哥', c17: '老范' } },
+        { rel: '鹽場的', nick: { lu: '老陸', wangyan: '汪老爺' } }
+    ];
+    const KIN_SAY = {
+        'ma>boxian': '老馬前輩說，他那口喘就是您治好的，還在台上說了您一整段。我這咳拖了一個月，也只好來麻煩您了。',
+        'boxian>ma': '柏家那小子的咳，是您看好的吧？他在茶樓裡逢人就說。我這把老骨頭，也來給您瞧瞧。'
+    };
+    function kinLines() {
+        if (!V || V.kinDone) return [];
+        V.kinDone = true;
+        const g = KIN.find(k => k.nick[V.id]);
+        const from = g && Object.keys(g.nick).find(id => id !== V.id && P[id] && GOOD3.includes(P[id].outcome));
+        if (!from) return [];
+        V.kinBy = from;
+        addTrust(10);
+        return [{ who: 'patient', text: KIN_SAY[from + '>' + V.id] || `是${g.rel}${g.nick[from]}叫我來的，說那回就是在您這裡看好的。` },
+                narr(`熟人介紹來的，一進門就多了幾分信任。`)];
+    }
     function shStart() {
         const jg = isJg(V.c.pattern);
         /* 金匱病人（2026-11-29）：還沒讀《金匱》，照「讀書結識書中師」先擱下這一診，當晚研讀 */
         if (jg && needBook('jg')) return;
         const back = jg && V.held ? [narr('他又來了。這一回，《金匱要略》我讀過了。')] : [];
         if (jg) V.held = false;
-        const go = (pre) => hub((pre || []).concat([narr(V.c.intro)], back, tips(V.c.tip || (jg ? '雜病不比外感，寒熱未必是重點。先問他最苦的是什麼，再看舌、按脈、摸腹。'
+        const go = (pre) => hub((pre || []).concat([narr(V.c.intro)], kinLines(), back, tips(V.c.tip || (isWen(V.c.pattern) ? '溫疫不比傷寒。邪從口鼻入，伏在膜原，不在表。先看舌苔，再問熱在什麼時候最重。' : jg ? '雜病不比外感，寒熱未必是重點。先問他最苦的是什麼，再看舌、按脈、摸腹。'
             : '外感初起，先問寒熱，再問有汗無汗，最後憑脈。問得多不如問得準。'))));
         const ev = pevRoll();
         if (ev) return pevScene(ev, go);
@@ -17943,10 +19520,17 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
        ===================================================================== */
     const JING = ['太陽', '陽明', '少陽', '太陰', '少陰', '厥陰'];
     /* 外感的證型名稱都以六經開頭（太陽傷寒、陽明腑實、太陰病…）；金匱病人的證有 pian（《金匱》病篇，2026-11-29 金匱第一批），定證時先選病篇 */
-    const isJg = (k) => !!(SH.PATTERNS[k] && SH.PATTERNS[k].pian);
+    const WEN_PIAN = '溫疫論';          // 溫疫的證（2026-11-30）：病篇欄寫「溫疫論」，定證時另成一排「溫疫」
+    const isWen = (k) => !!(SH.PATTERNS[k] && SH.PATTERNS[k].pian === WEN_PIAN);
+    const isJg = (k) => !!(SH.PATTERNS[k] && SH.PATTERNS[k].pian) && !isWen(k);
     const pianShort = (n) => n.replace(/病篇$/, '');
-    const jingOf = (k) => (isJg(k) ? pianShort(SH.PATTERNS[k].pian) : SH.PATTERNS[k].name.slice(0, 2));
+    const jingOf = (k) => (isWen(k) ? '溫疫' : (isJg(k) ? pianShort(SH.PATTERNS[k].pian) : SH.PATTERNS[k].name.slice(0, 2)));
     /* 《金匱》獨有的方在哪一篇（JF.jg） */
+    /* 《溫疫論》的方（2026-11-30）：選方時的第三本書。白虎湯、大承氣湯在《傷寒》十二類裡就有 */
+    JF.wen = [{ name: '溫疫論', list: [{ n: '達原飲', h: ['檳榔', '厚朴', '草果', '知母', '芍藥', '黃芩', '甘草'] },
+        { n: '三消飲', h: ['檳榔', '草果', '厚朴', '白芍', '甘草', '知母', '黃芩', '大黃', '葛根', '羌活', '柴胡'] },
+        { n: '茵陳湯', h: ['茵陳', '山梔', '大黃'] }, { n: '清燥養榮湯', h: ['知母', '天花粉', '當歸身', '白芍', '地黃汁', '陳皮', '甘草', '燈芯'] },
+        { n: '承氣養榮湯', h: ['知母', '當歸', '芍藥', '生地', '大黃', '枳實', '厚朴'] }, { n: '柴胡清燥湯', h: ['柴胡', '黃芩', '陳皮', '甘草', '花粉', '知母'] }] }];
     const jgFind = (name) => { for (const c of JF.jg) { const f = c.list.find(x => x.n === name); if (f) return { cls: c, f }; } return null; };
     const FNAME_FIX = { 理中湯: '理中丸' };                           // 遊戲裡理中作湯，《類方》作理中丸
     const jfFind = (name) => { name = FNAME_FIX[name] || name; for (const c of JF.classes) { const f = c.list.find(x => x.n === name); if (f) return { cls: c, f }; } return null; };
@@ -17999,6 +19583,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         /* 雜病：《金匱》病篇，只列有病人的篇，照《金匱》篇次（2026-11-29）。讀過《金匱》、或眼前就是雜病病人，才出現這一排 */
         const PIAN = bookLv('jg') || isJg(V.c.pattern) ? JF.jg.map(c => pianShort(c.name)).filter(j => open(j)) : [];
         const rowP = PIAN.map(j => `<button class="btn${jing === j ? ' on' : ''}" data-jing="${j}"><b>${j}</b></button>`).join('');
+        const rowW = (S.learn.wen || isWen(V.c.pattern)) && open('溫疫') ? `<button class="btn${jing === '溫疫' ? ' on' : ''}" data-jing="溫疫"><b>溫疫</b></button>` : '';
         const inJ = Object.keys(SH.PATTERNS).filter(k => jingOf(k) === jing);
         const btn = (k) => { const p = SH.PATTERNS[k], hit = jfFind(SH.FORMULAS[p.formula].name);
             return `<button class="btn${V.pattern === k ? ' on' : ''}" data-p="${k}"><b>${p.name}</b></button>`; };
@@ -18016,6 +19601,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         panel(`<h3>定證 <span>${PIAN.length ? '外感先定六經，雜病先定病篇，再定方證' : '先定六經病位，再定方證'}</span></h3>
             <div class="askg"><b>病位</b><div class="grid">${rowJ}</div></div>
             ${PIAN.length ? `<div class="askg"><b>雜病</b><div class="grid">${rowP}</div></div>` : ''}
+            ${rowW ? `<div class="askg"><b>溫疫</b><div class="grid">${rowW}</div></div>` : ''}
             ${jing ? `<div class="askg"><b>方證</b><div class="grid">${btns}</div></div>` : `<div class="small dim">${PIAN.length ? '外感先定病在哪一經；雜病先定是《金匱》哪一篇的病。再看裡面是哪一個方證。' : '先定病在哪一經，再看這一經裡是哪一個方證。'}</div>`}
             <div class="small dim" style="margin-top:8px">定證耗心神 ${patCost()}。之後回頭改證，要再耗一次。</div>
             <div class="stick">${eyInfo(curP && curP.name, curSub)}
@@ -18031,19 +19617,24 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
     }
     /* 類方選方：上面先選書（《傷寒》十二類或《金匱》病篇），再選類；右邊這一類的每一首方，寫明和類首差在哪幾味。
        金匱病篇只放《金匱》獨有的方（2026-11-15 開放），沒有類首，卡片只寫組成。外感病人選到金匱方，照「方與證不相應」判 */
-    let pickFam = '', pickF = '', pickBook = 'sh';
+    let pickFam = '', pickF = '', pickBook = 'sh', pickFor = '';
     function shPick() {
+        /* 換了病人或換了一診，從頭選（2026-11-30：原本沿用上一位翻到的類方，糖人老饒回診時停在別的類，入門也不會自動翻到甘草湯） */
+        const who = V.id + ':' + V.round;
+        if (pickFor !== who) { pickFor = who; pickFam = ''; pickF = ''; pickBook = 'sh'; }
         const p0 = SH.PATTERNS[V.pattern];
         const jgPat = isJg(V.c.pattern);
         if (!pickFam && isEasy() && pickBook === 'sh') {
             const nm = SH.FORMULAS[p0.formula].name, hit = jfFind(nm), jh = !hit && jgFind(nm);
             if (hit) pickFam = hit.cls.name;
             else if (jh && bookLv('jg')) { pickBook = 'jg'; pickFam = jh.cls.name; }       // 入門：定的證主方在《金匱》，直接翻到那一篇
+            else if (!hit && S.learn.wen && JF.wen[0].list.some(x => x.n === nm)) { pickBook = 'wen'; pickFam = JF.wen[0].name; }      // 主方在《溫疫論》
         }
-        const fams = pickBook === 'jg' ? JF.jg : JF.classes;
+        if (pickBook === 'wen' && !S.learn.wen) pickBook = 'sh';
+        const fams = pickBook === 'jg' ? JF.jg : (pickBook === 'wen' ? JF.wen : JF.classes);
         const fam = fams.find(c => c.name === pickFam);
         if (pickBook === 'jg' && !bookLv('jg')) pickBook = 'sh';
-        const books = [['sh', '傷寒十二類'], ['jg', bookLv('jg') ? '金匱病篇' : '金匱病篇（未讀）']].map(([k, n]) => `<button class="btn${pickBook === k ? ' on' : ''}" data-book="${k}" ${k === 'jg' && !bookLv('jg') ? 'disabled' : ''}>${n}</button>`).join('');
+        const books = [['sh', '傷寒十二類'], ['jg', bookLv('jg') ? '金匱病篇' : '金匱病篇（未讀）']].concat(S.learn.wen ? [['wen', '溫疫論']] : []).map(([k, n]) => `<button class="btn${pickBook === k ? ' on' : ''}" data-book="${k}" ${k === 'jg' && !bookLv('jg') ? 'disabled' : ''}>${n}</button>`).join('');
         const bookTip = !bookLv('jg') ? '<div class="small dim">《金匱要略》還沒讀。門診後「研讀」讀過，才能翻《金匱》的病篇。</div>'
             : (bookLv('jg') >= 2 && pickBook === 'jg' && !jgPat ? '<div class="small hint">《金匱要略》二重：眼前這一位是外感，方要回《傷寒》十二類找。</div>'
             : (bookLv('jg') >= 2 && pickBook === 'sh' && jgPat ? '<div class="small hint">《金匱要略》二重：眼前這一位是雜病，方要到《金匱》病篇找。</div>' : ''));
@@ -18053,7 +19644,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         /* 說明放到下面：點了哪一首，才看得到它和類首差在哪幾味、組成（2026-11-22，和眼病一致） */
         let pInfo = '';
         if (pickF) {
-            const pf = [].concat(JF.classes, JF.jg).find(c => c.list.some(x => x.n === pickF));
+            const pf = [].concat(JF.classes, JF.jg, JF.wen).find(c => c.list.some(x => x.n === pickF));
             const f = pf.list.find(x => x.n === pickF), hd = pf.head ? pf.list.find(x => x.n === pf.head) : null;
             if (!hd) pInfo = `${pf.name}　${f.h.join('、')}${tongNote(f.h)}`;
             else {
@@ -18090,8 +19681,10 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
             <div class="h">${rx[k].map(h => SH.HERBS[h].name).join('、') || '<span class="dim">點此，再選藥</span>'}</div></div>`).join('');
         const herbs = Object.keys(SH.HERBS).filter(k => !EYE_ONLY.has(k)).map(k => { const h = SH.HERBS[k];
             return `<button class="herb${used.includes(k) ? ' used' : ''}${rxInfo === 'h:' + k ? ' on' : ''}" data-h="${k}"><span class="n">${h.name}</span><span class="q ${qClass(h.q)}">${h.q}</span></button>`; }).join('');
+        /* 成方快捷：十一首方根，再加上「我定的證」的主方（2026-11-30 佑彥：習醫章的糖人老饒是甘草湯證，清單裡卻沒有甘草湯） */
+        const pf = V.pattern && SH.PATTERNS[V.pattern].formula, fKeys = ROOT_KEYS.concat(pf && !ROOT_KEYS.includes(pf) ? [pf] : []);
         const formulas = isEasy() ? `<div class="grp"><b>成方</b><span class="small hint">點一下直接套用，之後仍可增減</span><div class="grid" style="margin-top:4px">${
-            ROOT_KEYS.filter(k => SH.FORMULAS[k]).map(k => `<button class="btn${rxInfo === 'f:' + k ? ' on' : ''}" data-f="${k}"><b>${SH.FORMULAS[k].name}</b></button>`).join('')}</div></div>` : '';
+            fKeys.filter(k => SH.FORMULAS[k]).map(k => `<button class="btn${rxInfo === 'f:' + k ? ' on' : ''}" data-f="${k}"><b>${SH.FORMULAS[k].name}</b></button>`).join('')}</div></div>` : '';
         /* 藥性、功效放到下面：點了哪一味（或哪一首成方），下面就說明它（2026-11-22） */
         const [ik, iv] = rxInfo.split(':'), ih = ik === 'h' && SH.HERBS[iv], iF = ik === 'f' && SH.FORMULAS[iv];
         const rInfo = ih ? eyInfo(ih.name, `${ih.q}　${ih.flavor}　歸${ih.meridian}${!isHard() ? `<br>${ih.use}` : ''}`)
@@ -18146,6 +19739,30 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
     const HARSH = {
         shizao: { r: 'worse', t: '十棗湯峻下逐水，他身上沒有積水，一帖下去瀉了一整天，口乾舌燥、眼眶凹陷、小便都沒了，人虛得站不起來。' }
     };
+    /* 誤用方的固定副作用（2026-11-30 佑彥：承氣系列會拉肚子、麻黃系列大汗不止、附子系列口乾舌燥舌頭麻、乾薑系列口乾便秘、地黃系列軟便腹痛）。
+       看開出去的藥裡有沒有這幾味；結果是「無效」或「惡化」（方向錯了）才出現，「好轉」表示方向對，不加。
+       一帖只說一種，照下面的順序取第一個；病例原本的文字已經寫到同一件事（kw），就不重複。文字 Claude 起草，佑彥 2026-11-30 審過 */
+    /* on：看藥名決定算不算這一系。麻黃要配桂枝才是發汗（麻杏甘石湯、越婢湯配石膏是宣肺清熱，不算）；
+       大黃配黃連是開水泡的瀉心湯，瀉下很輕，不算 */
+    const hasN = (ns, re) => ns.some(n => re.test(n));
+    const SIDE = [
+        { id: 'xia', on: (ns) => hasN(ns, /^(芒硝|硝石)$/) || (hasN(ns, /^大黃$/) && !hasN(ns, /^黃連$/)), kw: /瀉|拉|下利|稀|腹瀉|茅房|滑脫|大便通/, t: '方裡有大黃攻下，吃了跑了好幾趟茅房，拉得人都軟了。' },
+        { id: 'han', on: (ns) => hasN(ns, /^麻黃$/) && hasN(ns, /^桂枝$/), kw: /汗/, t: '方裡有麻黃配桂枝發汗，一喝下去汗出不止，衣裳濕透，人更乏了。' },
+        { id: 'fu', not: '寒', on: (ns) => hasN(ns, /附子|烏頭|天雄|川烏/), kw: /麻|口.{0,3}乾|舌燥/, t: '方裡有附子，辛熱燥烈，喝了口乾舌燥，舌頭還有點發麻。' },
+        { id: 'shigao', not: '熱', on: (ns) => hasN(ns, /^石膏$/), kw: /冷|冰|寒戰|惡寒|怕風|發抖|涼/, t: '方裡有石膏，大寒清熱，喝了反而更怕冷，惡寒比之前還重。' },
+        { id: 'jiang', not: '寒', on: (ns) => hasN(ns, /^乾薑$/), kw: /口.{0,3}乾|便秘|大便|乾結|拉|瀉|下利/, t: '方裡有乾薑，辛熱偏燥，喝了口乾，大便也乾結難解。' },
+        { id: 'zhimu', not: '熱', on: (ns) => hasN(ns, /^知母$/), kw: /軟便|便溏|稀|拉|瀉|下利/, t: '方裡有知母，苦寒滑腸，喝了大便變軟。' },
+        { id: 'di', on: (ns) => hasN(ns, /地黃/), kw: /軟便|便溏|稀|腹痛|肚子痛|拉|瀉/, t: '方裡有地黃，滋膩難化，喝了大便變軟，肚子隱隱作痛。' },
+        /* 桂枝放最後：用得最廣，同方有其他系的藥時先說那一系（2026-11-30 佑彥加石膏、知母、桂枝三系） */
+        { id: 'guizhi', not: '寒', on: (ns) => hasN(ns, /^桂枝$/), kw: /睡|眠|夢|煩|躁/, t: '方裡有桂枝，辛溫助熱，喝了夜裡睡不著，夢多，人也煩躁。' }
+    ];
+    /* not：病人的證是寒（或熱）時，這一系不說（溫熱藥給寒證、寒涼藥給熱證，不會出這種副作用；2026-11-30 加三系時一併加上） */
+    function sideOf(names, r, t, pat) {
+        if (r !== 'none' && r !== 'worse') return '';
+        const bg = (SH.PATTERNS[pat] || {}).bagang || [];
+        const s = SIDE.find(x => x.on(names) && !(x.not && bg.includes(x.not)));
+        return s && !s.kw.test(t) ? s.t : '';
+    }
     function judgePick() {
         const key = fkeyOf(pickF);
         if (key) return { cls: key, full: true, label: pickF, why: jgFind(pickF) && !isJg(V.c.pattern) && !SH.OUTCOME[V.c.pattern][key] ? '這是《金匱》治雜病的方，和眼前的外感證不相應' : '' };
@@ -18175,15 +19792,20 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         else if (o.r === 'cured' && V.heavy && V.round === 1) { res.r = 'better'; res.t = '方子是對的，只是答應了家人，藥量下得太重。病退了大半，人卻虛了一圈，還得再調養。'; }
         else if (o.r === 'cured' && V.round === 1 && !V.tutor && Math.random() < fateP()) { res.r = 'better'; res.fate = true; res.t = '方證相應，症狀減了大半，卻還有些纏綿未解。' + (herbQNow() < 2 ? '藥材的成色，或許也有關係。' : ''); }
         V.lastRx = pick ? { pick: pickF, fam: pickFam } : clone(rx);
+        if (!res.fatal) { const sd = sideOf(rxHerbNames(V.lastRx), res.r, res.t, V.c.pattern); if (sd) { res.t += sd; res.side = sd; } }      // 誤用方的固定副作用（2026-11-30）；藥名用 rxHerbNames（本草圖鑑點亮也用它）
         const fk = pick ? fkeyOf(pickF) : (SH.FORMULAS[k.cls] ? k.cls : '');      // 開出去的是哪一首成方（要有方後注才有加減與叮嚀）
         afterRx(res, fk);
     }
     /* 開方之後的兩步（經方第 1 期，2026-11-15；方後注取宋本，佑彥指定）：
        加減：方後注有或然證加減的方（小柴胡湯、理中丸），開出去之後依兼症勾選。只有正解是這首方、而且病例寫了正確加減（HUORAN）時才計分。
        叮嚀：交代煎服與將息，三選一，選錯了，本來會痊癒的只到好轉。教學那一位不走這兩步。 */
-    const JJ_KEYS = ['xiaochaihu', 'lizhong'];
+    const JJ_KEYS = ['xiaochaihu', 'lizhong', 'dayuan'];
     /* 病例的正確加減（方後注加減句的序號，空陣列是原方不加減）。佑彥 2026-11-15 定：阿全、阿水都用原方，不加減 */
-    const HUORAN = { quan: [], shui: [] };
+    const HUORAN = { quan: [], shui: [],
+        xiaxiu: [], yinsan: [0], tangmu: [1], jinlao: [0, 1, 2, 3] };          // 溫疫（2026-11-30）：達原飲的三陽加法，四條全加就是三消飲
+    /* 達原飲的加減照《溫疫論》原文：〈瘟疫初起〉按語的三陽加法，〈表裏分傳〉的復加大黃 */
+    FH.dayuan = { name: '達原飲', src: '《溫疫論》三陽加法', term: '三陽加法', jj: ['脅痛耳聾，寒熱嘔而口苦，此邪熱溢於少陽經也，本方加柴胡一錢', '腰背項痛，此邪熱溢於太陽經也，本方加羌活一錢',
+        '目痛，眉稜骨痛，眼眶痛，鼻乾不眠，此邪熱溢於陽明也，本方加乾葛一錢', '舌根漸黃至中央，乃邪漸入胃，因有裏證，復加大黃'] };
     /* 醫囑（原本叫叮嚀，2026-11-20 佑彥拿掉八綱後改成看診的第四步）：每首成方一句白話，配宋本方後注原句，資料在 SH.FORMULAS[k].ding（tools/add-ding.js，試算表「成方」分頁）。
        g 是服法類，同一類的不拿來當彼此的錯誤選項 */
     const DING = Object.fromEntries(Object.entries(SH.FORMULAS).filter(([, f]) => f.ding && f.ding.say).map(([k, f]) => [k, f.ding]));
@@ -18199,15 +19821,15 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         const fh = FH[fk], on = new Set();
         const draw = () => {
             const items = fh.jj.map((t, i) => `<button class="btn${on.has(i) ? ' on' : ''}" data-jj="${i}">${t}</button>`).join('');
-            panel(`<h3>加減 <span>${fh.name}　方後注（宋本第 ${fh.no} 條）</span></h3>
-                <div class="small hint">病人有哪一條或然證，就照那一條加減；都沒有，就用原方。可以複選。</div>
+            panel(`<h3>加減 <span>${fh.name}　${fh.src || `方後注（宋本第 ${fh.no} 條）`}</span></h3>
+                <div class="small hint">${fh.term ? '邪熱溢到哪一經，就照那一條加；有裡證，再加大黃。都沒有，就用原方。可以複選。' : '病人有哪一條或然證，就照那一條加減；都沒有，就用原方。可以複選。'}</div>
                 <div class="grid" style="margin-top:8px">${items}<button class="btn${on.size ? '' : ' on'}" id="jj-none"><b>原方，不加減</b></button></div>
                 <div class="foot"><button class="btn go px" id="jj-go">定方</button></div>`);
             $$('#panel [data-jj]').forEach(b => b.onclick = () => { const i = +b.dataset.jj; if (on.has(i)) on.delete(i); else on.add(i); draw(); });
             $('#jj-none').onclick = () => { on.clear(); draw(); };
             $('#jj-go').onclick = () => {
                 const pick = [...on].sort();
-                if (pick.length) res.rx += `，依方後注加減${CN[pick.length] || pick.length}條`;
+                if (pick.length) res.rx += `，依${fh.term || '方後注'}加減${CN[pick.length] || pick.length}條${fk === 'dayuan' && pick.length === 4 ? '（即三消飲）' : ''}`;
                 const want = HUORAN[V.c.id];
                 if (fk === SH.PATTERNS[V.c.pattern].formula && want) {
                     const ok = want.length === pick.length && want.every(i => pick.includes(i));
@@ -18284,9 +19906,12 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
     }
     function giveRx(res) {
         const newHerb = litHerbs(rxHerbNames(V.lastRx));
+        const short = S.plague ? plagueUse(rxHerbNames(V.lastRx), 1) : [];          // 疫中藥材存量（2026-11-30）
+        if (short.length) hud();
         V.results.push(res);
         if ((res.r === 'none' || res.r === 'worse') && V.trust < 40) V.lost = true;     // 信任不足又沒治好的病人，不一定會回來
         const lines = [narr(res.ding === false ? '我把藥包好，匆匆交代了幾句。' : '我把藥包好，囑咐了煎服的方法。')].concat(newHerb ? [narr(`抓藥時，我多認得了 ${newHerb} 味藥。本草圖鑑點亮了。`)] : []);
+        short.forEach(t => lines.push(narr(t)));
         teachStep((more) => { speak(lines.concat(more)); leave(`藥方　${res.rx}`); });
     }
     const SH_TRUST = { cured: [30, 12], better: [8, 4], none: [-12, -15], worse: [-25, -25] };
@@ -18379,7 +20004,8 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         }
         speak(lines);
     }
-    const patRow = (pats, mark) => (V.pat0 && V.pat0 !== V.pattern
+    const patRow = (pats, mark) => (!V.pattern ? '<tr><td>我定的證</td><td><span class="dim">喝的是一鍋藥，沒有個別辨證</span></td></tr>'
+        : V.pat0 && V.pat0 !== V.pattern
         ? `<tr><td>初診定的證</td><td>${pats[V.pat0].name}　${mark(V.pat0 === (V.bian ? V.bian.from : V.c.pattern))}</td></tr><tr><td>複診改定</td><td>${pats[V.pattern].name}　${mark(V.pattern === V.c.pattern)}</td></tr>`
         : (V.bian ? `<tr><td>我定的證</td><td>${pats[V.pattern].name}　${mark(V.pattern === V.bian.from)}　<span class="dim">變證之後沒有重新定證</span></td></tr>`
         : `<tr><td>我定的證</td><td>${pats[V.pattern].name}　${mark(V.pattern === V.c.pattern)}</td></tr>`));
@@ -18466,7 +20092,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
     function eyStart() {
         const c = V.c;
         if (needBook('eye')) return;
-        const lines = [narr(c.intro)];
+        const lines = [narr(c.intro)].concat(kinLines());
         if (!S.metEye) {
             S.metEye = true;
             lines.push(narr(V.held ? '他又來了。這一回，我心裡有底了。' : '眼病。我想起燈下讀過的《目經大成》。'));
@@ -18824,11 +20450,6 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
     $('#t-back').onclick = () => { $('#t-new').classList.add('hidden'); $('#t-main').classList.remove('hidden'); };
     $('#t-notes-btn').onclick = () => { $('#t-notes-body').innerHTML = notesHTML(); $('#t-main').classList.add('hidden'); $('#t-notes').classList.remove('hidden'); };
     $('#t-notes-back').onclick = () => { $('#t-notes').classList.add('hidden'); $('#t-main').classList.remove('hidden'); };
-    /* 重看片頭：在網站上回到 /xinglin?intro=1（載入頁會先播片頭，播完再進遊戲）；在本機測試時打開同資料夾的 intro.html */
-    $('#t-intro').onclick = () => {
-        const local = /^(file:|data:|https?:\/\/(127\.0\.0\.1|localhost)[:/])/.test(location.href);
-        location.href = local ? 'intro.html' : location.pathname + '?intro=1';
-    };
     /* 重溫舊夢：只有自動存檔就直接讀；有手動存檔就列出來選 */
     $('#t-load').onclick = () => {
         const list = [{ n: '自動存檔', raw: store.get() }].concat([1, 2, 3].map(n => ({ n: `第${CN[n]}格`, raw: slotGet(n) }))).filter(x => readSave(x.raw));
@@ -18909,7 +20530,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
     }, 1200);
 
     /* 供測試用：只在本機（127.0.0.1）或網址加 ?test=1 時打開（2026-11-26 正式上架準備） */
-    if (/[?&]test=1/.test(location.search) || location.hostname === '127.0.0.1') window.__clinic = { JF, loadMeta, saveMeta, ACH, S, P, livingCost, get V() { return V; }, BIAN, BIAN_Q2, famOf, jingOf, isJg, FATAL, caredMost, laterOf, stageChain, SH, EY, classify, saveGame, loadGame, readSave, showTitle, setMuted, DILEMMAS, dilemma, dispute,
+    if (/[?&]test=1/.test(location.search) || location.hostname === '127.0.0.1') window.__clinic = { JF, HUORAN, PLAGUE, loadMeta, saveMeta, ACH, S, P, livingCost, get V() { return V; }, BIAN, BIAN_Q2, famOf, jingOf, isJg, FATAL, caredMost, laterOf, stageChain, SH, EY, classify, saveGame, loadGame, readSave, showTitle, setMuted, DILEMMAS, dilemma, dispute,
                         get track() { return wantTrack; }, get muted() { return muted; } };
 })();
 </script>
@@ -18993,13 +20614,20 @@ if (/[?&]test=1/.test(location.search) || location.hostname === '127.0.0.1') win
             if (/^定證/.test(t) && !$('#panel [data-jing]')) { click($(`#panel [data-p="${p}"]`) || $('#panel [data-p]')); click($('#next')); return 'pattern'; }
             if ($('#panel [data-af]')) { const f = C().SH.PATTERNS[p].formula; click($(`#panel [data-af="${f}"]`) || $('#panel [data-af]')); click($('#next')); return 'pick'; }
             if (/^定證/.test(t)) { click($(`#panel [data-jing="${C().jingOf(p)}"]`)); click($(`#panel [data-p="${p}"]`)); click($('#next')); return 'pattern'; }
-            if ($('#jj-go')) { click($('#jj-go')); return 'jiajian'; }
+            if ($('#jj-go')) {          // 加減：好的打法照病例的正確加減勾（HUORAN），2026-11-30 溫疫起有要加的
+                const want = pol.good && C().HUORAN[V.c.id];
+                if (want && want.length && !$('#panel [data-jj].on')) { want.forEach(i => click($(`#panel [data-jj="${i}"]`))); }
+                click($('#jj-go')); return 'jiajian';
+            }
             if ($('#panel [data-ding]') && $('#ding-go') && $('#ding-go').disabled) { const b = (pol.good && $(`#panel [data-ding="${V.dingKey}"]`)) || $('#panel [data-ding]'); click(b); return 'ding'; }
             if ($('#ding-go')) { click($('#ding-go')); return 'ding'; }
             if (/處方/.test(t) && $('#panel [data-fam]')) {
                 const wf = pol.wrong && V.round === 1 && pol.wrong[V.c.pattern];      // pol.wrong：{證: 成方}，初診故意開錯，試變證
                 const nm = C().SH.FORMULAS[wf || C().SH.PATTERNS[p].formula].name.replace('理中湯', '理中丸');
-                const inJg = !C().JF.classes.some(c => c.list.some(x => x.n === nm)) && C().JF.jg.find(c => c.list.some(x => x.n === nm));
+                const inSh = C().JF.classes.some(c => c.list.some(x => x.n === nm)), inWen = !inSh && C().JF.wen.find(c => c.list.some(x => x.n === nm));
+                if (inWen) { if (!$('#panel [data-book="wen"]').classList.contains('on')) { click($('#panel [data-book="wen"]')); return 'book-wen'; }
+                    click($(`#panel [data-fam="${inWen.name}"]`)); click($(`#panel [data-pickf="${nm}"]`)); click($('#next')); return 'pick'; }
+                const inJg = !inSh && C().JF.jg.find(c => c.list.some(x => x.n === nm));
                 if (inJg && $('#panel [data-book="jg"]') && !$('#panel [data-book="jg"]').classList.contains('on')) { click($('#panel [data-book="jg"]')); return 'book-jg'; }
                 if (!inJg && $('#panel [data-book="sh"]') && !$('#panel [data-book="sh"]').classList.contains('on')) { click($('#panel [data-book="sh"]')); return 'book-sh'; }
                 const fam = inJg || C().JF.classes.find(c => c.list.some(x => x.n === nm)) || C().JF.classes[0];
