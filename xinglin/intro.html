@@ -203,14 +203,13 @@ body { font-family: 'Noto Serif TC', serif; }
     function finish() {
         if (ended) return; ended = true;
         timers.forEach(clearTimeout);
-        store.set('xinglin-intro-seen', '1');            // 看過一次，之後直接進遊戲（網址加 ?intro=1 可以重看）
         if (game && audio && !audio.paused) window.__xlBgm = { key: 'spring', audio: audio };      // 交給遊戲接著放，不淡出、不重來
         else fadeMusic(800);
         $('#skip').style.display = 'none';
         $('#fade').style.opacity = 1;
         setTimeout(function () {
-            /* 沒有載入頁給的網址：在本機測試時跳到同資料夾的遊戲；在網站上就重新整理，載入頁會因為「看過了」直接載入遊戲 */
-            if (!game) { location.href = /^(file:|https?:\/\/(127\.0\.0\.1|localhost)[:/])/.test(location.href) ? 'xinglin.html' : location.pathname; return; }
+            /* 沒有載入頁給的網址：在本機測試時跳到同資料夾的遊戲；在網站上就重新載入，加 ?intro=0 讓載入頁直接載入遊戲（2026-11-30 起每次進來都播片頭） */
+            if (!game) { location.href = /^(file:|https?:\/\/(127\.0\.0\.1|localhost)[:/])/.test(location.href) ? 'xinglin.html' : location.pathname + '?intro=0'; return; }
             $('#fade').textContent = '載入中';
             game.then(enterGame, function () { if (window.__xlBgm) { window.__xlBgm = null; fadeMusic(800); } $('#fade').textContent = '載入失敗，請重新整理再試一次'; });
         }, 900);
