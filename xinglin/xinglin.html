@@ -391,6 +391,11 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
 .notes { list-style: none; margin: 0; padding: 0; line-height: 1.7; }
 .notes li { padding: 1px 0; border-bottom: 1px dashed rgba(255, 255, 255, 0.1); }
 .notes.two { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; }
+/* 札記病人可以點開細目（2026-12-01） */
+.notes li.ncase { cursor: pointer; }
+.notes li.ncase:hover, .notes li.ncase.on { background: rgba(232, 197, 106, 0.1); }
+.notes li.ndet { grid-column: 1 / -1; padding: 6px 4px 8px; border-bottom: 1px solid rgba(232, 197, 106, 0.35); }
+.notes li.ndet .ans { margin: 2px 0 0; }
 #t-notes h2 span { color: var(--name); }
 @media (max-width: 640px) { .notes.two { grid-template-columns: 1fr; } }
 .ntabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
@@ -500,12 +505,12 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
 .btn.go:disabled { filter: grayscale(1) brightness(0.62); color: var(--dim); background: linear-gradient(180deg, var(--gold-hi), #b8892e 50%, var(--gold-dark)); }
 
 /* 小按鈕：病歷簿、聲音、跳過、合上 */
-.bookbtn, .skip, .snd, #book-x, #t-clear-btn, #t-crt, #t-full {
+.bookbtn, .skip, .snd, #book-x, #t-clear-btn, #t-move-btn, #t-crt, #t-full {
     padding: 3px 11px; border: 1px solid var(--gold); background: linear-gradient(180deg, rgba(47, 64, 154, 0.9), rgba(10, 16, 54, 0.92));
     box-shadow: 0 0 0 1px var(--gold-dark); color: var(--name);
 }
-.bookbtn::before, .skip::before, .snd::before, #book-x::before, #t-clear-btn::before, #t-crt::before, #t-full::before { display: none; }
-.bookbtn:hover, .skip:hover, .snd:hover, #book-x:hover, #t-clear-btn:hover, #t-crt:hover, #t-full:hover { background: linear-gradient(180deg, rgba(70, 90, 190, 0.95), rgba(20, 30, 90, 0.95)); }
+.bookbtn::before, .skip::before, .snd::before, #book-x::before, #t-clear-btn::before, #t-move-btn::before, #t-crt::before, #t-full::before { display: none; }
+.bookbtn:hover, .skip:hover, .snd:hover, #book-x:hover, #t-clear-btn:hover, #t-move-btn:hover, #t-crt:hover, #t-full:hover { background: linear-gradient(180deg, rgba(70, 90, 190, 0.95), rgba(20, 30, 90, 0.95)); }
 
 /* 八綱：每一綱是一對八角鈕 */
 .axis { gap: 14px; margin: 10px 0; justify-content: center; }
@@ -870,11 +875,11 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
             </div>
             <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
                 <button class="btn snd" style="font-size:0.86em;padding:3px 12px">聲音：開</button>
-                <button class="btn desk-only" id="t-crt" style="font-size:0.86em;padding:3px 12px">懷舊螢幕：關</button>
                 <button class="btn desk-only hidden" id="t-full" style="font-size:0.86em;padding:3px 12px">全螢幕</button>
+                <button class="btn" id="t-move-btn" style="font-size:0.86em;padding:3px 12px">存檔搬家</button>
                 <button class="btn" id="t-clear-btn" style="font-size:0.86em;padding:3px 12px">清除紀錄</button>
             </div>
-            <div class="tver">版本 1.0　向早年的國產角色扮演遊戲致意<br>內容僅供體驗玩法，不能作為診療依據。病人皆為虛構。</div>
+            <div class="tver">版本 1.0　向早年的國產角色扮演遊戲致意<br>內容僅供體驗玩法，不能作為診療依據。病人皆為虛構。<br>紀錄只存在這台裝置上，換手機或電腦前，請先用「存檔搬家」匯出。</div>
         </div>
         <div class="win hidden" id="t-notes">
             <h1>杏林札記</h1>
@@ -890,6 +895,18 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
             </ul>
             <div class="small down hidden" id="t-clear-ask" style="margin-top:8px;clear:both"></div>
             <div class="foot"><button class="btn" id="t-clear-back">返回</button><button class="btn go px" id="t-clear-go" disabled>刪除</button></div>
+        </div>
+        <div class="win hidden" id="t-move">
+            <h3>存檔搬家</h3>
+            <div class="small" style="line-height:1.7">紀錄只存在這台裝置的瀏覽器裡。要換一台接著玩：在這台「匯出存檔」，得到一個小檔案，用 LINE、AirDrop 或電子郵件傳到另一台，再到那一台的這裡「匯入存檔」。</div>
+            <ul class="list" id="t-move-list">
+                <li data-mv="out">匯出存檔<div class="small dim" id="t-move-out"></div></li>
+                <li data-mv="meta">連同杏林札記<span class="qty name" id="t-move-meta"></span><div class="small dim">成就、圖鑑、看過的病人、穴位小卡</div></li>
+                <li data-mv="in" style="margin-top:6px">匯入存檔<div class="small dim">選另一台匯出的檔案。存檔會換成檔案裡的，杏林札記兩邊合在一起</div></li>
+            </ul>
+            <div class="small" id="t-move-msg" style="margin-top:8px;clear:both;line-height:1.7"></div>
+            <input type="file" id="t-move-file" accept=".json,application/json,text/plain" style="display:none">
+            <div class="foot"><button class="btn" id="t-move-back">返回</button><button class="btn go px hidden" id="t-move-go">確定匯入</button></div>
         </div>
         <div class="win hidden" id="t-saves">
             <h1>重溫舊夢</h1>
@@ -16571,6 +16588,71 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         const m = loadMeta(), old = m.cases[p.id], now = p.outcome;
         if (!old || OUT_RANK.indexOf(now) < OUT_RANK.indexOf(old)) { m.cases[p.id] = now; saveMeta(m); }
     }
+
+    /* ================= 存檔搬家（2026-12-01，佑彥選甲：匯出成檔案、在另一台匯入） =================
+       檔案是一般的 JSON：app、ver、at、d（自動存檔、三格手動存檔、杏林札記，都是原本存在瀏覽器裡的那串文字）、sum（d 的檢查碼）。
+       匯入時存檔整份換成檔案裡的（檔案沒有的格子保留這台的），札記兩邊合併（成就、圖鑑等取聯集，病人取較好的結果，輪數取大的）。
+       規劃見 文件/2-已做的規劃/規劃-跨裝置接續.md */
+    const PACK_APP = 'xinglin-save', PACK_VER = 1;
+    const fnv = (s) => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16); };
+    function packSaves(withMeta) {
+        const auto = readSave() ? store.get() : null, slots = {};
+        [1, 2, 3].forEach(n => { const r = slotGet(n); if (readSave(r)) slots[n] = r; });
+        const m = loadMeta(), meta = withMeta && (m.runs || Object.keys(m.cases).length) ? JSON.stringify(m) : null;
+        if (!auto && !Object.keys(slots).length && !meta) return { msg: '這台還沒有存檔，沒有東西可以匯出。' };
+        const d = { auto, slots, meta }, now = new Date(), a = readSave(auto);
+        const pad = (x) => String(x).padStart(2, '0');
+        const name = `杏林問診存檔-${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}${a ? '-' + ((CHAPTERS[a.S.ch] || {}).name || '終章') + a.S.chDay + '日' : ''}.json`;
+        return { name, text: JSON.stringify({ app: PACK_APP, ver: PACK_VER, at: now.getTime(), d, sum: fnv(JSON.stringify(d)) }) };
+    }
+    /* 手機（觸控）交給分享選單，可以直接傳 LINE、AirDrop 或存到「檔案」；電腦直接下載。要在點擊當下呼叫，分享選單才叫得出來 */
+    function exportSaves(withMeta) {
+        const pk = packSaves(withMeta);
+        if (!pk.text) return Promise.resolve(pk.msg);
+        try {
+            const f = new File([pk.text], pk.name, { type: 'application/json' });
+            if (matchMedia('(hover: none)').matches && navigator.canShare && navigator.canShare({ files: [f] }))
+                return navigator.share({ files: [f], title: '杏林問診存檔' }).then(() => `已經交給分享選單：${pk.name}`, (e) => (e && e.name === 'AbortError' ? '取消了，沒有匯出。' : dl()));
+        } catch (e) { /* 不支援分享檔案，改成下載 */ }
+        return Promise.resolve(dl());
+        function dl() {
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(new Blob([pk.text], { type: 'application/json' })); a.download = pk.name;
+            document.body.appendChild(a); a.click();
+            setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+            return `已經下載：${pk.name}。把這個檔案傳到另一台，在標題畫面「存檔搬家」匯入。`;
+        }
+    }
+    /* 讀檔案：不是這個遊戲的、被改壞的，回傳 { err } */
+    function parsePack(text) {
+        let o;
+        try { o = JSON.parse(text); } catch (e) { return { err: '這不是杏林問診的存檔檔案（讀不出內容）。' }; }
+        if (!o || o.app !== PACK_APP || !o.d) return { err: '這不是杏林問診的存檔檔案。' };
+        if (o.ver > PACK_VER) return { err: '這個檔案是新版遊戲匯出的，請重新整理網頁再試一次。' };
+        if (o.sum !== fnv(JSON.stringify(o.d))) return { err: '檔案內容不完整或被改過，無法匯入。請在原來那一台重新匯出一次。' };
+        const auto = readSave(o.d.auto), slots = {};
+        Object.keys(o.d.slots || {}).forEach(n => { if ([1, 2, 3].includes(+n) && readSave(o.d.slots[n])) slots[n] = o.d.slots[n]; });
+        let meta = null;
+        try { meta = o.d.meta ? JSON.parse(o.d.meta) : null; } catch (e) { meta = null; }
+        if (!auto && !Object.keys(slots).length && !meta) return { err: '檔案裡沒有可以用的存檔。' };
+        return { o, auto, slots, meta };
+    }
+    function mergeMeta(a, b) {
+        const m = Object.assign({}, b, a);
+        Object.keys(b).forEach(k => {
+            if (Array.isArray(a[k]) || Array.isArray(b[k])) { const u = (a[k] || []).slice(); (b[k] || []).forEach(x => { if (!u.includes(x)) u.push(x); }); m[k] = u; }
+            else if (typeof a[k] === 'number' && typeof b[k] === 'number') m[k] = Math.max(a[k], b[k]);
+        });
+        m.cases = Object.assign({}, a.cases);
+        Object.keys(b.cases || {}).forEach(id => { const o = b.cases[id], old = m.cases[id], r = OUT_RANK.indexOf(o);
+            if (!old || (r >= 0 && (OUT_RANK.indexOf(old) < 0 || r < OUT_RANK.indexOf(old)))) m.cases[id] = o; });
+        return m;
+    }
+    function applyPack(pk) {
+        if (pk.auto) store.set(pk.o.d.auto);
+        Object.keys(pk.slots).forEach(n => { memSlot[n] = pk.slots[n]; try { localStorage.setItem(slotKey(n), pk.slots[n]); } catch (e) { /* 存不了就只留在這一次 */ } });
+        if (pk.meta) saveMeta(mergeMeta(loadMeta(), pk.meta));
+    }
     /* 成就：每一輪結束時檢查。x 是這一輪的統計 */
     const ACH = [
         { id: 'author', name: '立言傳世', desc: '走完五章，把醫案寫成書', check: (x) => !x.poor },
@@ -16611,7 +16693,20 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
     /* 札記的內容：成就、看過的病人、領悟的心法、遇過的困境。沒遇過的只顯示問號 */
     /* 杏林札記（2026-11-30 佑彥：一頁到底太長，要分頁、好查）：上面一排分頁，病人頁可以篩選，依六經、病篇、眼病分組。
        標題畫面和系統選單共用；點分頁或篩選時，整個 .notesbox 換成新畫的（document 上的委派，不必各自綁） */
-    let notesTab = 'sum', notesF = 'all';
+    let notesTab = 'sum', notesF = 'all', notesSel = '';
+    /* 札記裡一位病人的細目：上門時的樣子、關鍵的幾問怎麼答、證與正解、條文（眼病是古籍引文） */
+    function caseDetail(c) {
+        const sh = SH.CASES.includes(c), Q = sh ? SH.QUESTIONS : EY.QUESTIONS;
+        const keys = (c.keyQ || []).filter(id => c.a && c.a[id]);
+        const sym = keys.map(id => { const q = Q.find(x => x.id === id); return `<li><b>${q ? q.q : id}</b>　${c.a[id]}</li>`; }).join('');
+        let ans;
+        if (sh) ans = `<table class="rec">${shAnswer(c.pattern)}</table>`;
+        else { const p = EY.PATTERNS[c.pattern], pl = EY.PLANS[c.right];
+            ans = `<table class="rec"><tr><td>證</td><td><b class="name">${p.name}</b>${p.alias ? `（${p.alias}）` : ''}</td></tr>
+                <tr><td>處置</td><td><b class="name">${pl.name}</b>${pl.sub ? `<br><span class="dim">${pl.sub}</span>` : ''}</td></tr>
+                ${c.quote && c.quote.text ? `<tr><td>引文</td><td>${c.quote.src}：「${c.quote.text}」</td></tr>` : ''}</table>`; }
+        return `<div class="small">${c.intro}</div>${sym ? `<div class="small hint" style="margin-top:4px">關鍵的幾問</div><ul class="small ans">${sym}</ul>` : ''}<div class="anskey small">${ans}</div>`;
+    }
     const NOTE_TABS = [['sum', '總覽'], ['case', '病人'], ['card', '小卡穴位'], ['ach', '成就'], ['epi', '心法困境']];
     function notesHTML() {
         const m = loadMeta();
@@ -16634,8 +16729,13 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         } else if (notesTab === 'case') {
             const res = (c) => m.cases[c.id];
             const keep = (c) => notesF === 'all' || (notesF === 'good' ? res(c) && GOOD4.includes(res(c)) : notesF === 'bad' ? res(c) && !GOOD4.includes(res(c)) : !res(c));
-            const row = (c) => { const o = res(c), what = SH.CASES.includes(c) ? SH.PATTERNS[c.pattern].name : `${c.disease}（${c.modern}）`;
-                return li(o, `<b class="name">${c.name}</b>　${what}　<span class="${GOOD4.includes(o) ? 'up' : 'down'}">${o}</span>`); };
+            /* 點看過的病人，展開症狀、證、主方、條文（2026-12-01 佑彥）。
+               這一輪他還在治（病歷簿有他、還沒結案），證和細目先不給看，免得看診中翻札記找答案 */
+            const busy = (c) => P[c.id] && P[c.id].status !== 'closed';
+            const row = (c) => { const o = res(c);
+                if (o && busy(c)) return `<li><b class="name">${c.name}</b>　<span class="dim">這一輪還在治，結案後才翻得到</span></li>`;
+                const what = SH.CASES.includes(c) ? SH.PATTERNS[c.pattern].name : `${c.disease}（${c.modern}）`, on = notesSel === c.id;
+                return !o ? li(false) : `<li class="ncase${on ? ' on' : ''}" data-nc="${c.id}"><b class="name">${c.name}</b>　${what}　<span class="${GOOD4.includes(o) ? 'up' : 'down'}">${o}</span></li>${on ? `<li class="ndet">${caseDetail(c)}</li>` : ''}`; };
             /* 分組：外感照六經、雜病照《金匱》篇次、眼病一組 */
             const groups = JING.map(j => [j + '病', SH.CASES.filter(c => !isJg(c.pattern) && jingOf(c.pattern) === j)])
                 .concat(JF.jg.map(p => [pianShort(p.name), SH.CASES.filter(c => isJg(c.pattern) && SH.PATTERNS[c.pattern].pian === p.name)]))
@@ -16660,11 +16760,14 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
             <div class="ntabs">${tabs}</div>${body}</div>`;
     }
     document.addEventListener('click', (e) => {
-        const t = e.target.closest('[data-ntab],[data-nf]'), box = t && t.closest('.notesbox');
+        const t = e.target.closest('[data-ntab],[data-nf],[data-nc]'), box = t && t.closest('.notesbox');
         if (!box) return;
         if (t.dataset.ntab) notesTab = t.dataset.ntab;
-        else notesF = t.dataset.nf;
+        else if (t.dataset.nf) notesF = t.dataset.nf;
+        else notesSel = notesSel === t.dataset.nc ? '' : t.dataset.nc;
+        const sc = box.parentElement, top = sc ? sc.scrollTop : 0;
         box.outerHTML = notesHTML();
+        if (sc) sc.scrollTop = top;          // 展開一位病人時，清單停在原來捲到的地方
     });
     /* ================= 對話橫帶 ================= */
     /* 小頭像放大成半身：去掉底色方塊，鏡頭拉遠到肩膀 */
@@ -19326,6 +19429,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
        照樣張：左邊是選單列，右邊是內容。狀態、病歷、心法、札記、系統。 */
     const MENU = ['狀態', '病歷', '心法', '醫典', '本草', '經絡', '札記', '系統'];
     let mSel = 0, subSel = 0, armed = false;         // armed：回到標題要點兩次才生效
+    let menuExMsg = '';                              // 系統頁「匯出存檔」的結果
     function openMenu() { coachHide(); subSel = 0; armed = false; renderMenu(); $('#book').classList.remove('hidden'); }
     function closeMenu() { $('#book').classList.add('hidden'); }
     function renderMenu() {
@@ -19439,6 +19543,8 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
                                return { n: `存到第${CN[n]}格`, v: armed === 's' + n ? '再點一次覆蓋' : (d ? `${(CHAPTERS[d.S.ch] || {}).name || '終章'} ${d.S.chDay} 日` : '空'),
                                         tip: `${d ? '目前存著：' + saveInfo(d) + '。' : '這一格是空的。'}存進去的是今天開門時的進度，讀回來從今天的候診室開始。${todaySave() ? '' : '<br><span class="down">今天還沒開門，還不能存。</span>'}`,
                                         act: () => { if (!todaySave()) { armed = false; return; } if (d && armed !== 's' + n) { armed = 's' + n; return; } slotSave(n); armed = false; beep(660, 0.05, 0.04, 'sine'); } }; }),
+                           { n: '匯出存檔', v: '', tip: menuExMsg || '把存檔和杏林札記存成一個檔案，傳到另一台裝置接著玩。存的是今天開門時的進度。匯入要到標題畫面的「存檔搬家」。',
+                             act: () => { armed = false; menuExMsg = '匯出中……'; exportSaves(true).then(m => { menuExMsg = m; if (!$('#book').classList.contains('hidden')) renderMenu(); }); } },
                            { n: '教學提示', v: tutOn() ? '開' : '關', tip: '第一次遇到某個畫面時，師父說一句，要看的地方會發光。',
                              act: () => { const m = loadMeta(); m.tutorOff = !m.tutorOff; saveMeta(m); armed = false; } },
                            { n: '重新教一次', v: armed === 'tut' ? '再點一次確定' : '', tip: '把看過的教學提示全部清掉，之後遇到時重新提示。下一輪選入門難度，會再跟師父看一次診。',
@@ -20546,7 +20652,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         clearInterval(typing); typing = null; queue = []; after = null; setBg('title');
         clearTimeout(veilTimer);
         if (introBgm) introBgm = false; else playTrack('');       // 剛從片頭進來：片頭的音樂繼續放
-        ['#ui', '#book', '#veil', '#t-new', '#t-notes', '#t-saves', '#t-clear'].forEach(s => $(s).classList.add('hidden'));
+        ['#ui', '#book', '#veil', '#t-new', '#t-notes', '#t-saves', '#t-clear', '#t-move'].forEach(s => $(s).classList.add('hidden'));
         const mm = loadMeta();
         $('#t-notes-info').textContent = mm.runs ? `行醫 ${mm.runs} 輪　成就 ${mm.ach.length}/${ACH.length}` : '還是空白的';
         $('#ui').classList.remove('story');
@@ -20669,11 +20775,53 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         $('#t-clear').classList.add('hidden');
         showTitle();
     };
+    /* 存檔搬家（標題畫面）：匯出、要不要連同札記、匯入。匯入先列出檔案裡有什麼，按「確定匯入」才寫進去 */
+    let mvMeta = true, mvPack = null;
+    const mvDraw = (msg) => {
+        const d = readSave(), slots = [1, 2, 3].filter(n => readSave(slotGet(n))).length;
+        $('#t-move-out').textContent = d || slots ? `這台有：${d ? '自動存檔（' + saveInfo(d) + '）' : ''}${slots ? `${d ? '、' : ''}手動存檔 ${slots} 份` : ''}` : '這台還沒有存檔';
+        $('#t-move-meta').textContent = mvMeta ? '是' : '否';
+        $('#t-move-go').classList.toggle('hidden', !mvPack);
+        if (msg !== undefined) $('#t-move-msg').innerHTML = msg;
+    };
+    $('#t-move-btn').onclick = () => { mvPack = null; mvDraw(''); $('#t-main').classList.add('hidden'); $('#t-move').classList.remove('hidden'); };
+    $('#t-move-back').onclick = () => { mvPack = null; $('#t-move').classList.add('hidden'); showTitle(); };
+    $$('#t-move-list li').forEach(li => li.onclick = () => {
+        const k = li.dataset.mv;
+        if (k === 'meta') { mvMeta = !mvMeta; mvDraw(); return; }
+        if (k === 'out') { mvPack = null; mvDraw('匯出中……'); exportSaves(mvMeta).then(m => mvDraw(m)); return; }
+        mvPack = null; mvDraw(''); $('#t-move-file').value = ''; $('#t-move-file').click();
+    });
+    $('#t-move-file').onchange = (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        if (f.size > 2e6) { mvDraw('<span class="down">這個檔案太大，不是杏林問診的存檔。</span>'); return; }
+        const rd = new FileReader();
+        rd.onload = () => {
+            const pk = parsePack(String(rd.result));
+            if (pk.err) { mvPack = null; mvDraw(`<span class="down">${pk.err}</span>`); return; }
+            mvPack = pk;
+            const ns = Object.keys(pk.slots).length, local = readSave();
+            const what = [pk.auto ? `自動存檔（${saveInfo(pk.auto)}）` : '', ns ? `手動存檔 ${ns} 份` : '', pk.meta ? `杏林札記（行醫 ${pk.meta.runs || 0} 輪）` : ''].filter(Boolean).join('、');
+            mvDraw(`檔案裡有：${what}。匯出時間 ${saveWhen({ at: pk.o.at })}。
+                ${pk.auto && local ? `<br><span class="down">這台現在的自動存檔（${saveInfo(local)}）會被換掉。</span>` : ''}
+                ${ns ? `<br>手動存檔的第${Object.keys(pk.slots).map(n => CN[n]).join('、')}格會換成檔案裡的。` : ''}
+                ${pk.meta ? '<br>杏林札記兩邊合在一起，不會少掉這台原本的紀錄。' : ''}<br>確定的話，按「確定匯入」。`);
+        };
+        rd.onerror = () => mvDraw('<span class="down">讀不到這個檔案。</span>');
+        rd.readAsText(f);
+    };
+    $('#t-move-go').onclick = () => {
+        if (!mvPack) return;
+        applyPack(mvPack); mvPack = null;
+        showTitle();
+        $('#t-load-info').textContent = '匯入好了。' + $('#t-load-info').textContent;
+    };
     $$('.snd').forEach(b => { b.textContent = muted ? '聲音：關' : '聲音：開'; b.onclick = () => setMuted(!muted); });
     /* 電腦版放大與懷舊螢幕（佑彥 2026-11-23）：寬螢幕上把 960×700 的畫面等比例放大填滿；懷舊螢幕外面畫一台舊螢幕，預設關閉。
        手機（寬度 760 以下）不放大、不加外框。全螢幕按鈕只在瀏覽器支援時出現（iPhone 不支援） */
-    let crtOn = false;
-    try { crtOn = localStorage.getItem('xinglin-crt') === '1'; } catch (e) { /* 讀不到就當作關 */ }
+    /* 2026-12-01 佑彥：懷舊螢幕關掉，只留全螢幕。按鈕拿掉，以前開過的人也一律不畫外框（外框的程式與樣式留著，之後要再開只要改這一行） */
+    const crtOn = false;
     const BZ = { side: 34, top: 34, bottom: 64, gap: 14 };
     function fitStage() {
         const st = $('#stage'), b = document.body, W = innerWidth, H = innerHeight;
@@ -20686,10 +20834,8 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         if (crt && ZK === 1) { st.style.width = Math.min(960, aw) + 'px'; st.style.height = Math.min(700, ah) + 'px'; }   // 視窗太小放不下外框時，畫面縮小而不是字縮小
         else { st.style.width = ''; st.style.height = ''; }
         if (crt) { const r = st.getBoundingClientRect(); Object.assign($('#bezel').style, { left: (r.left - BZ.side) + 'px', top: (r.top - BZ.top) + 'px', width: (r.width + 2 * BZ.side) + 'px', height: (r.height + BZ.top + BZ.bottom) + 'px' }); }
-        $('#t-crt').textContent = crtOn ? '懷舊螢幕：開' : '懷舊螢幕：關';
         $('#t-full').textContent = document.fullscreenElement ? '離開全螢幕' : '全螢幕';
     }
-    $('#t-crt').onclick = () => { crtOn = !crtOn; try { localStorage.setItem('xinglin-crt', crtOn ? '1' : '0'); } catch (e) { /* 只在這一次有效 */ } fitStage(); };
     if (document.fullscreenEnabled) {
         $('#t-full').classList.remove('hidden');
         $('#t-full').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => { /* 被瀏覽器擋下就算了 */ }); };
