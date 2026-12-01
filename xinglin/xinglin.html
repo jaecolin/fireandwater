@@ -16559,7 +16559,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
             const ps = {};
             /* 病例後來被移出遊戲（2026-11-20 起眼病只留 c1～c12，其餘留給眼病篇）：舊存檔裡的這些病人略過，排好的門診日也拿掉 */
             const has = (id) => SH.CASES.some(c => c.id === id) || EY.CASES.some(c => c.id === id);
-            Object.keys(d.P).filter(has).forEach(id => { ps[id] = Object.assign(mk(id), d.P[id]); if (ps[id].bian) bianOn(ps[id], ps[id].bian.to); });
+            Object.keys(d.P).filter(has).forEach(id => { ps[id] = Object.assign(mk(id), d.P[id]); if (ps[id].bian) bianOn(ps[id], ps[id].bian.to, bianKOf(ps[id].bian.from, ((ps[id].results || [])[0] || {}).cls)); });
             Object.keys(P).forEach(k => delete P[k]);
             Object.assign(P, ps);
             Object.assign(S, fresh(), d.S, { queue: [], news: [] });          // 先鋪預設值，舊存檔缺的欄位才不會出錯
@@ -16724,8 +16724,9 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         const left = Math.max(0, all - new Set(seen.map(([, from, cls]) => (BIAN[from + '+' + cls] ? cls : famOf(cls)))).size);
         const body = seen.map(([, from, cls, to]) => {
             const f = SH.FORMULAS[cls], o = (SH.OUTCOME[from] || {})[cls] || (SH.OUTCOME[from] || {})[famOf(cls)];
+            const t = BIAN_ROUTE[bianKOf(from, cls)] || (o && o.t);
             return `<div class="anskey small"><div class="t">誤治變證</div><table class="rec">
-                <tr><td>錯在哪裡</td><td>${bianWhy(from, f ? f.name : '別的方')}誤治之後變成<b class="name">${SH.PATTERNS[to].name}</b>。${o && o.t ? `<br><span class="dim">${o.t}</span>` : ''}</td></tr>
+                <tr><td>錯在哪裡</td><td>${bianWhy(from, f ? f.name : '別的方')}誤治之後變成<b class="name">${SH.PATTERNS[to].name}</b>。${t ? `<br><span class="dim">${t}</span>` : ''}</td></tr>
                 ${inTiao(to, bianQ(from, cls, to)) ? '' : `<tr><td>書上</td><td>${bianQ(from, cls, to)}</td></tr>`}${shAnswer(to, '變證的正解')}</table></div>`;
         }).join('');
         const more = left && !isAmateur() ? `<div class="small dim" style="margin-top:4px">這一證開錯藥會變證的，還有 ${left} 種沒有遇過。</div>` : '';
@@ -20239,10 +20240,22 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         'shaoyang+chengqi': 'shaoyangyin',
         'shaoyin+chengqi': 'fanzao',
         'shaoyin+baihu': 'geyang',
-        'huatuo+chengqi': 'daiyang'
+        'huatuo+chengqi': 'daiyang',
+        /* 第三輪 7 組（2026-12-02 佑彥審過：審稿/誤治變證第三輪與變證問診（草稿）.html；biaoqing+mahuang 是推論，條文是先下後汗） */
+        'feire+chengqi': 'xiongge',
+        'zhongfengchuan+mahuang': 'feire',
+        'shuiting+chengqi': 'shuiqi',
+        'yin+mahuang': 'fuzhang',
+        'biaoqing+mahuang': 'zhouzao',
+        'shaoyangshi+chengqi': 'shaoyangchao',
+        'fengshibian+chengqi': 'fuman'
     };
     /* 第二輪各組引的條文（條文版原文，tools 核對 內容/傷寒論/shanghan.json）。同一個變證有兩條路接到時，各引各的 */
-    const BIAN_Q2 = {"shi+chengqi":"太陽病，脈浮而動數，浮則為風，數則為熱，動則為痛，數則為虛，頭痛，發熱，微盜汗出，而反惡寒者，表未解也。醫反下之，動數變遲，膈內拒痛，胃中空虛，客氣動膈，短氣煩躁，心中懊憹，陽氣內陷，心下因硬，則為結胸。大陷胸湯主之。若不結胸，但頭汗出，餘處無汗，劑頸而還，小便不利，身必發黃。","qinglong+chengqi":"太陽病，下之後，脈促胸滿者，桂枝去芍藥湯主之。","zhongfengchuan+chengqi":"太陽病，外證未除，而數下之，遂協熱而利，利下不止，心下痞硬，表裏不解者，桂枝人參湯主之。","shuiqipi+chengqi":"傷寒中風，醫反下之，其人下利日數十行，穀不化，腹中雷鳴，心下痞硬而滿，乾嘔，心煩不得安。醫見心下痞，謂病不盡，復下之，其痞益甚，此非熱結，但以胃中虛，客氣上逆，故使硬也。甘草瀉心湯主之。","xupi+chengqi":"傷寒，服湯藥，下利不止，心下痞硬，服瀉心湯已，復以他藥下之，利不止，醫以理中與之，利益甚。理中者，理中焦，此利在下焦，赤石脂禹餘糧湯主之。復不止者，當利其小便。","xiongge+chengqi":"傷寒下後，心煩，腹滿，臥起不安著，梔子厚朴湯主之。","xu+daqinglong":"太陽中風，脈浮緊，發熱，惡寒，身疼痛，不汗出而煩燥者，大青龍湯主之。若脈微弱，汗出惡風者，不可服之。服之則厥逆，筋惕肉瞤，此為逆也。","jiaoluan+guizhi":"傷寒，脈浮，自汗出，小便數，心煩，微惡寒，腳攣急，反與桂枝欲攻其表，此誤也。得之便厥，咽中乾，煩燥吐逆者，作甘草乾薑湯與之，以復其陽。若厥愈足溫者，更作芍藥甘草湯與之，其腳即伸。若胃氣不和，譫語者，少與謂胃承氣湯。若重發汗，復加燒針者，四逆湯主之。","zhongxu+mahuang":"發汗過多，其人叉手自冒心，心下悸‧欲得按者，桂枝甘草湯，主之。","xinyangxu+mahuang":"發汗後，其人臍下悸者，欲作奔豚，茯苓桂枝甘草大棗湯主之。","biaoyure+mahuang":"發汗後，身疼痛，脈沉遲者，桂枝加芍藥生薑各一兩，人參三兩，新加湯主之。","xiaohan+daqinglong":"發汗，病不解，反惡寒者，虛故也。芍藥甘草附子湯主之。","feire+mahuang":"發汗後，惡寒者，虛故也。不惡寒，但熱者，實也，當和胃氣，與調胃承氣湯。","shaoyang+mahuang":"傷寒，脈弦細、頭痛發熱者，屬少陽。少陽不可發汗，發汗則譫語，此屬胃，胃和則愈；胃不和，煩而悸。","shaoyang+chengqi":"傷寒五六日，已發汗而復下之。胸脅滿微結，小便不利，渴而不嘔，但頭汗出，往來寒熱，心煩者，此為未解也。柴胡桂枝乾薑湯主之。","shaoyin+chengqi":"發汗，若下之，病仍不解，煩燥者，茯苓四逆湯主之。","shaoyin+baihu":"少陰病，下利清穀，裏寒外熱，手足厥逆，脈微欲絕，身反不惡寒，其人面色赤，或腹痛，或乾嘔，或咽痛，或利止脈不出者，宜通脈四逆湯主之。","huatuo+chengqi":"少陰病，下利，白通湯主之。"};
+    const BIAN_Q2 = {"shi+chengqi":"太陽病，脈浮而動數，浮則為風，數則為熱，動則為痛，數則為虛，頭痛，發熱，微盜汗出，而反惡寒者，表未解也。醫反下之，動數變遲，膈內拒痛，胃中空虛，客氣動膈，短氣煩躁，心中懊憹，陽氣內陷，心下因硬，則為結胸。大陷胸湯主之。若不結胸，但頭汗出，餘處無汗，劑頸而還，小便不利，身必發黃。","qinglong+chengqi":"太陽病，下之後，脈促胸滿者，桂枝去芍藥湯主之。","zhongfengchuan+chengqi":"太陽病，外證未除，而數下之，遂協熱而利，利下不止，心下痞硬，表裏不解者，桂枝人參湯主之。","shuiqipi+chengqi":"傷寒中風，醫反下之，其人下利日數十行，穀不化，腹中雷鳴，心下痞硬而滿，乾嘔，心煩不得安。醫見心下痞，謂病不盡，復下之，其痞益甚，此非熱結，但以胃中虛，客氣上逆，故使硬也。甘草瀉心湯主之。","xupi+chengqi":"傷寒，服湯藥，下利不止，心下痞硬，服瀉心湯已，復以他藥下之，利不止，醫以理中與之，利益甚。理中者，理中焦，此利在下焦，赤石脂禹餘糧湯主之。復不止者，當利其小便。","xiongge+chengqi":"傷寒下後，心煩，腹滿，臥起不安著，梔子厚朴湯主之。","xu+daqinglong":"太陽中風，脈浮緊，發熱，惡寒，身疼痛，不汗出而煩燥者，大青龍湯主之。若脈微弱，汗出惡風者，不可服之。服之則厥逆，筋惕肉瞤，此為逆也。","jiaoluan+guizhi":"傷寒，脈浮，自汗出，小便數，心煩，微惡寒，腳攣急，反與桂枝欲攻其表，此誤也。得之便厥，咽中乾，煩燥吐逆者，作甘草乾薑湯與之，以復其陽。若厥愈足溫者，更作芍藥甘草湯與之，其腳即伸。若胃氣不和，譫語者，少與謂胃承氣湯。若重發汗，復加燒針者，四逆湯主之。","zhongxu+mahuang":"發汗過多，其人叉手自冒心，心下悸‧欲得按者，桂枝甘草湯，主之。","xinyangxu+mahuang":"發汗後，其人臍下悸者，欲作奔豚，茯苓桂枝甘草大棗湯主之。","biaoyure+mahuang":"發汗後，身疼痛，脈沉遲者，桂枝加芍藥生薑各一兩，人參三兩，新加湯主之。","xiaohan+daqinglong":"發汗，病不解，反惡寒者，虛故也。芍藥甘草附子湯主之。","feire+mahuang":"發汗後，惡寒者，虛故也。不惡寒，但熱者，實也，當和胃氣，與調胃承氣湯。","shaoyang+mahuang":"傷寒，脈弦細、頭痛發熱者，屬少陽。少陽不可發汗，發汗則譫語，此屬胃，胃和則愈；胃不和，煩而悸。","shaoyang+chengqi":"傷寒五六日，已發汗而復下之。胸脅滿微結，小便不利，渴而不嘔，但頭汗出，往來寒熱，心煩者，此為未解也。柴胡桂枝乾薑湯主之。","shaoyin+chengqi":"發汗，若下之，病仍不解，煩燥者，茯苓四逆湯主之。","shaoyin+baihu":"少陰病，下利清穀，裏寒外熱，手足厥逆，脈微欲絕，身反不惡寒，其人面色赤，或腹痛，或乾嘔，或咽痛，或利止脈不出者，宜通脈四逆湯主之。","huatuo+chengqi":"少陰病，下利，白通湯主之。","feire+chengqi":"發汗，若下之，而煩熱，胸中窒者，梔子鼓湯主之。","zhongfengchuan+mahuang":"發汗後，不可更行桂枝湯。汗出而喘，無大熱者，可與麻黃杏仁甘草石膏湯。","shuiting+chengqi":"傷寒，若吐若下後，心下逆滿，氣上衝胸，起則頭眩，脈沉緊，發汗則動經，身為振振搖者，茯苓桂枝白朮甘草湯主之。","yin+mahuang":"發汗後，腹脹滿者，厚朴生薑半夏甘草人參湯主之。","biaoqing+mahuang":"下之後，復發汗，晝日煩燥不得眠，夜而安靜，不嘔、不渴、無表證，脈沉微，身無大熱者，乾薑附子湯主之。","shaoyangshi+chengqi":"傷寒十三日不解，胸脅滿而嘔，日晡所發潮熱，已而微利，此本柴胡證，下之以不得利，今反利者，知醫以丸藥下之，此非其治也。潮熱者，實也。先宜小柴胡湯以解外，後以柴胡加芒硝湯主之。","fengshibian+chengqi":"本太陽病，醫反下之，因爾腹滿時痛者，屬太陰也，桂枝加芍藥湯主之。大實痛者，桂枝加大黃湯主之。"};
+    /* 變證之後病人的回答（2026-12-02 佑彥審過，資料 內容/變證草稿.json）：以同一證已審病人為底本（ref 空白取第一位），a、fu 是改寫的句子 */
+    const BIAN_AFTER = {"louhan":{"ref":"liusao","a":{"sweat":"上回的藥喝下去，汗就一直出，不多，可是停不下來，衣服換了又濕。"},"fu":{}},"xieli":{"ref":"","a":{"diet":"吃了上回的藥，一天拉七八回，拉得又急又臭，肛門燒灼似的痛。小便黃。"},"fu":{}},"jinshang":{"ref":"","a":{"sweat":"上回的藥喝下去出了一身大汗，現在還在冒。","chest":"心裡煩得很。"},"fu":{}},"shuifan":{"ref":"","a":{"sweat":"上回的藥喝下去出了一身大汗，現在動一動就出虛汗。"},"fu":{}},"shaoyin":{"ref":"","a":{"sweat":"現在沒有汗。","diet":"吃不下。大便稀，小便清白。","sleep":"整天只想睡，叫了才應一聲。"},"fu":{"diet_stool":"稀稀的。","sweat_wind":"現在沒有汗。","sweat_where":"現在沒有汗。"}},"dajiexiong":{"ref":"","a":{"chest":"上回的藥吃下去以後，從心口下面一直到肚子，痛得碰都不能碰，胸口憋得慌，心裡煩亂。","diet":"吃不下。瀉了幾回以後，這兩天大便又解不出來了。"},"fu":{"diet_stool":"瀉過幾回，這兩天又解不出來，小便少。"}},"xiongman":{"ref":"","a":{"diet":"吃得少。上回的藥吃下去拉了兩回，現在大便正常。"},"fu":{}},"xielihan":{"ref":"","a":{"listen":"說話有氣無力，還有一點喘。","diet":"上回的藥吃下去以後，一天拉五六回，稀稀的，不臭。吃不下。"},"fu":{}},"xupi":{"ref":"","a":{"diet":"吃了上回的藥，一天拉十幾回，拉出來的還看得到沒消化的飯粒。"},"fu":{}},"xiajiao":{"ref":"","a":{"chest":"心口下面硬硬的。","palp":"心口下面按著硬，肚子軟，按著舒服，不痛。","diet":"又被瀉了一回，一天拉好多回，稀稀的，不臭，沒有膿血，一來就憋不住。吃得很少。"},"fu":{}},"zhifan":{"ref":"","a":{"diet":"吃不下。上回的藥吃下去拉了幾回，現在大便正常。"},"fu":{}},"fuyang":{"ref":"","a":{"sweat":"之前自己就會出汗，喝了上回的藥又出了一身汗。","pain":"小腿抽得更緊，伸不直，別的不痛。"},"fu":{}},"xinyangxu":{"ref":"","a":{"sweat":"上回的藥出了一身大汗，現在還是動一動就冒汗。"},"fu":{}},"bentun":{"ref":"","a":{"sweat":"上回的藥又出了一身汗，現在沒什麼汗。"},"fu":{}},"shentong":{"ref":"","a":{"sweat":"上回的藥喝下去出了一夜大汗，現在偶爾出點汗。"},"fu":{}},"yinyangxu":{"ref":"","a":{"sweat":"上回的藥喝下去出了一身大汗，現在不太出汗。"},"fu":{}},"zaore":{"ref":"","a":{"diet":"這兩三天沒解大便，肚子有點脹，按著不太痛。小便黃。","sleep":"心煩，睡不安穩，夜裡還說了幾句胡話。"},"fu":{"diet_stool":"兩三天沒解，肚子微脹。"}},"shaoyangyin":{"ref":"","a":{"diet":"吃得少。上回的藥拉了幾回，現在大便偏稀，小便不利，量少。"},"fu":{}},"fanzao":{"ref":"","a":{},"fu":{}},"geyang":{"ref":"","a":{},"fu":{}},"daiyang":{"ref":"","a":{},"fu":{}},"xiongge":{"ref":"","a":{},"fu":{}},"feire":{"ref":"","a":{},"fu":{}},"shuiqi":{"ref":"","a":{},"fu":{}},"fuzhang":{"ref":"","a":{"sweat":"上回的藥出過一身汗，現在沒什麼汗。"},"fu":{}},"zhouzao":{"ref":"","a":{"sweat":"上回的藥出了一身大汗，現在沒什麼汗。"},"fu":{}},"shaoyangchao":{"ref":"","a":{"diet":"吃不下。上回的藥吃下去拉了一陣，現在還有點微微的下利。"},"fu":{"diet_stool":"吃了上回的藥以後有點稀，一天兩三回。"}},"fuman":{"ref":"","a":{"pain":"肚子一陣一陣地痛，按著揉一揉會好一點。身上也還痠。"},"fu":{}}};
+    /* 誤治之後回診時看到的樣子（以「原證+方」為鍵）：取代回診與醫案裡 OUTCOME 的那段，也當變證後的上門描述 */
+    const BIAN_ROUTE = {"xu+mahuang":"麻黃湯一發，汗就止不住了，到今天還一點一點地冒，衣服濕了又濕。很怕風，手指彎不下去，小便也解不出來。","xiangqiangxu+gegen":"葛根湯裡的麻黃一發，本來就有的汗變成止不住。縮著肩膀怕風，手腳發緊，小便少。","xiangqiangxu+mahuang":"麻黃湯一發，大汗之後汗就收不住，人軟得站不穩，手腳拘緊，伸不直。","xu+chengqi":"一帖瀉藥下去，表沒解，反倒拉個不停，又急又臭，肛門灼痛。身上還熱，一直冒汗，喘了起來。","xiangqiang+chengqi":"瀉藥一下，惡寒還沒退，又拉個不停，拉得又急又臭。喘著氣，汗也出來了。","yang+guizhi":"桂枝湯辛溫一下肚，出了一身大汗，熱沒退，反倒渴得一碗接一碗，越喝越乾，煩得坐不住。","yang+mahuang":"麻黃湯一發，大汗淋漓，熱更盛，渴得怎麼喝都不解，煩得整夜翻來覆去。","shuiqi+mahuang":"又發了一次汗，熱沒退，頭暈得更厲害，身子搖搖晃晃站不穩，身上的肉一跳一跳。","xu+daqinglong":"大青龍湯發汗太猛，本來就有汗、脈也弱，一身大汗之後頭暈得站不住，身上的肉一跳一跳，心口下面怦怦跳。","yin+chengqi":"本是虛寒，又被苦寒攻下，拉個不停，拉的是清稀水；手腳冰冷，蜷在床上只想睡。","lianggan+mahuang":"單用麻黃湯大發汗，汗一出，人更虛，昏沉得叫不太醒，手腳冰冷，身上反倒不熱了。","shi+chengqi":"表還沒解就被攻下，邪氣陷進胸中。從心口到肚子痛得不讓人碰，只有頭上冒汗，喘得說不成句。","qinglong+chengqi":"瀉藥一下，拉了兩回，寒熱沒解，胸口反倒悶脹起來，像壓著一塊石板；脈跳得急，偶爾停一下。","zhongfengchuan+chengqi":"才被下過一次，又下一次，表沒解，人卻拉個不停，稀而不臭；心口下面硬悶，身上還發熱怕冷。","shuiqipi+chengqi":"痞不是實，攻下之後拉得更兇，一天十幾回，吃什麼拉什麼，肚子雷鳴；心口下面反而更硬，乾嘔，煩得坐不住。","xupi+chengqi":"見心下痞又下了第三次，這回拉得關不住，一天不知幾回，人瘦得脫了形，肚子一直往下墜。","xiongge+chengqi":"瀉了幾回，胸中的熱沒去，煩得更厲害，肚子又脹了起來，躺也不是坐也不是，一夜起起臥臥。","jiaoluan+guizhi":"桂枝湯一下肚，手腳就冰冷了，喉嚨乾，煩躁得坐不住，一直想吐；小腿抽得更緊。","zhongxu+mahuang":"本就氣血不足，再一發汗，心慌得更厲害。兩手交叉按在心口上，說按著才好過一點。","xinyangxu+mahuang":"已經汗出太多，又發一次汗。心口還在跳，這兩天連肚臍下面也一跳一跳的，好像有一股氣要往上衝。","biaoyure+mahuang":"出了一身大汗，熱是退了，全身卻痠痛起來，肩背手臂像被打過一樣，翻身都痛。","xiaohan+daqinglong":"大青龍湯發汗太猛，出了一身大汗，病沒好，反而比之前更怕冷，冷得發抖；夜裡小腿還抽筋。","feire+mahuang":"再發大汗，汗出得更多，熱卻沒退，反而蒸蒸發熱，一點都不怕冷了，大便兩三天沒解。","shaoyang+mahuang":"發了一身汗，寒熱沒退，反倒不怕冷了，只是熱，煩躁起來，夜裡說胡話，大便也解不下來。","shaoyang+chengqi":"瀉了幾回，寒熱還是一陣一陣，胸脅更脹，口渴，只有頭上冒汗，小便也少了。","shaoyin+chengqi":"攻下之後拉得更重，人虛得坐不起來，卻又煩躁得躺不住，手腳冰冷。","shaoyin+baihu":"寒涼一下肚，拉得更兇，拉出來是清水和沒化的飯；手腳冰到手肘膝蓋，臉上卻泛起一層紅，還說不冷，把被子推開。","huatuo+chengqi":"本就滑脫不禁，再攻下，拉的全是清水，止不住；人冷得縮成一團，昏睡叫不醒，兩頰卻浮著一層紅。","feire+chengqi":"瀉了幾回，喘是輕了些，心裡卻燥熱起來，胸口像堵著什麼，整夜翻來覆去睡不著。","zhongfengchuan+mahuang":"麻黃一發，汗出得更多，衣服都濕透了，喘得鼻翼一扇一扇；身上倒不怎麼熱。","shuiting+chengqi":"又被瀉了一次，頭頸的僵痛輕了，心口下面卻脹滿起來，有一股氣往胸口頂，一站起來就天旋地轉。","yin+mahuang":"發了一身汗，肚子反倒脹起來，吃一點就脹，到了傍晚脹得腰帶都繫不上。","biaoqing+mahuang":"麻黃湯發了一身大汗，表是解了，人卻白天煩躁得坐不住、睡不著，到了夜裡反而安安靜靜的。","shaoyangshi+chengqi":"峻藥一下，拉了一陣，胸脅照樣脹滿，還是想吐，每到下午就發起潮熱，現在還微微下利。","fengshibian+chengqi":"只看大便硬就攻下，大便是通了，肚子卻一直脹，一陣一陣地痛，痛起來要按著揉。"};
     const BIAN_Q = {
         louhan: '太陽病，發汗，遂漏不止，其人惡風，小便難，四肢微急，難以屈伸者，桂枝加附子湯主之。',
         xieli: '太陽病，桂枝證，醫反下之，利遂不止，脈促者，表未解也。喘而汗出者，葛根黃芩黃連湯主之。',
@@ -20250,7 +20263,15 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         shuifan: '太陽病，發汗，汗出不解，其人仍發熱，心下悸，頭眩，身瞤動，振振欲擗地者，真武湯主之。',
         shaoyin: '少陰病，脈沉者，急溫之，宜四逆湯。'
     };
-    const bianOn = (p, to) => { p.c = Object.assign({}, p.c, { pattern: to }); };
+    /* 誤治的組合 → BIAN 的鍵：開的方先看本身，再看類首 */
+    const bianKOf = (from, cls) => { const k1 = from + '+' + cls, k2 = from + '+' + famOf(cls); return BIAN[k1] ? k1 : (BIAN[k2] ? k2 : ''); };
+    /* 換成變證（2026-12-02 佑彥審過）：證換掉，回答換成同一證已審病人的回答加上改寫，上門的描述換成這條來路回診時的樣子 */
+    const bianOn = (p, to, bk) => {
+        const A = BIAN_AFTER[to], base = A && (SH.CASES.find(c => c.id === A.ref) || SH.CASES.find(c => c.pattern === to));
+        const add = base ? { a: Object.assign({}, base.a, A.a), fu: Object.assign({}, base.fu || {}, A.fu), keyQ: A.keyQ || base.keyQ } : {};
+        if (bk && BIAN_ROUTE[bk]) add.intro = BIAN_ROUTE[bk];
+        p.c = Object.assign({}, p.c, add, { pattern: to });
+    };
     /* 醫案、札記說明錯在哪裡：初診該用哪首、開了哪首（2026-12-01 玩家反應） */
     const bianWhy = (from, rx) => { const p = SH.PATTERNS[from]; return `初診時是${p.name}，該用${SH.FORMULAS[p.formula].name}，卻開了${rx}，`; };
     const bianQ = (from, cls, to) => BIAN_Q2[from + '+' + cls] || BIAN_Q2[from + '+' + famOf(cls)] || BIAN_Q[to] || '';
@@ -20260,9 +20281,12 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
     function shRevisit() {
         const res = V.results[V.results.length - 1];
         if (V.round === 1 && res.r === 'worse' && !V.bian && !V.tutor && !isAmateur()) {
-            const k1 = V.c.pattern + '+' + res.cls, k2 = V.c.pattern + '+' + famOf(res.cls), bk = BIAN[k1] ? k1 : (BIAN[k2] ? k2 : '');
-            const to = bk && BIAN[bk];
-            if (to && SH.PATTERNS[to]) { V.bian = { from: V.c.pattern, to, q: BIAN_Q2[bk] || BIAN_Q[to] }; bianOn(V, to); }
+            const bk = bianKOf(V.c.pattern, res.cls), to = bk && BIAN[bk];
+            if (to && SH.PATTERNS[to]) {
+                V.bian = { from: V.c.pattern, to, q: BIAN_Q2[bk] || BIAN_Q[to] };
+                if (BIAN_ROUTE[bk]) res.t = BIAN_ROUTE[bk];        // 回診與醫案「錯在哪裡」用這條來路的樣子
+                bianOn(V, to, bk);
+            }
         }
         res.shown = true;
         markWell(res.r);
@@ -20895,7 +20919,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
     }, 1200);
 
     /* 供測試用：只在本機（127.0.0.1）或網址加 ?test=1 時打開（2026-11-26 正式上架準備） */
-    if (/[?&]test=1/.test(location.search) || location.hostname === '127.0.0.1') window.__clinic = { JF, HUORAN, PLAGUE, loadMeta, saveMeta, ACH, S, P, livingCost, get V() { return V; }, BIAN, BIAN_Q2, famOf, jingOf, isJg, FATAL, caredMost, laterOf, stageChain, SH, EY, classify, saveGame, loadGame, readSave, showTitle, setMuted, DILEMMAS, dilemma, dispute,
+    if (/[?&]test=1/.test(location.search) || location.hostname === '127.0.0.1') window.__clinic = { JF, HUORAN, PLAGUE, loadMeta, saveMeta, ACH, S, P, livingCost, get V() { return V; }, BIAN, BIAN_Q2, BIAN_AFTER, BIAN_ROUTE, bianKOf, famOf, jingOf, isJg, FATAL, caredMost, laterOf, stageChain, SH, EY, classify, saveGame, loadGame, readSave, showTitle, setMuted, DILEMMAS, dilemma, dispute,
                         get track() { return wantTrack; }, get muted() { return muted; } };
 })();
 </script>
