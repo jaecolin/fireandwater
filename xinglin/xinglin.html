@@ -16576,7 +16576,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
     function loadMeta() {
         let m = null;
         try { m = JSON.parse(localStorage.getItem(META_KEY) || memMeta); } catch (e) { try { m = JSON.parse(memMeta); } catch (e2) { m = null; } }
-        return Object.assign({ runs: 0, ach: [], cases: {}, dil: [], epi: [], books: 0, herbs: [], cards: [], xue: [], qj: [] }, m || {});
+        return Object.assign({ runs: 0, ach: [], cases: {}, dil: [], epi: [], books: 0, herbs: [], cards: [], xue: [], qj: [], bian: [] }, m || {});
     }
     function saveMeta(m) {
         memMeta = JSON.stringify(m);
@@ -16586,8 +16586,14 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
     /* 記下這位病人最好的一次結果 */
     function metaCase(p) {
         const m = loadMeta(), old = m.cases[p.id], now = p.outcome;
-        if (!old || OUT_RANK.indexOf(now) < OUT_RANK.indexOf(old)) { m.cases[p.id] = now; saveMeta(m); }
+        let ch = false;
+        if (!old || OUT_RANK.indexOf(now) < OUT_RANK.indexOf(old)) { m.cases[p.id] = now; ch = true; }
+        /* 誤治變證也記進札記（2026-12-01 玩家反應）：「病人|原證|開的方|變證」，札記的病人細目列出來 */
+        const bk = bianKey(p);
+        if (bk && !m.bian.includes(bk)) { m.bian.push(bk); ch = true; }
+        if (ch) saveMeta(m);
     }
+    const bianKey = (p) => (p && p.bian && p.results && p.results[0] ? [p.id, p.bian.from, p.results[0].cls, p.bian.to].join('|') : '');
 
     /* ================= 存檔搬家（2026-12-01，佑彥選甲：匯出成檔案、在另一台匯入） =================
        檔案是一般的 JSON：app、ver、at、d（自動存檔、三格手動存檔、杏林札記，都是原本存在瀏覽器裡的那串文字）、sum（d 的檢查碼）。
@@ -16705,7 +16711,25 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
             ans = `<table class="rec"><tr><td>證</td><td><b class="name">${p.name}</b>${p.alias ? `（${p.alias}）` : ''}</td></tr>
                 <tr><td>處置</td><td><b class="name">${pl.name}</b>${pl.sub ? `<br><span class="dim">${pl.sub}</span>` : ''}</td></tr>
                 ${c.quote && c.quote.text ? `<tr><td>引文</td><td>${c.quote.src}：「${c.quote.text}」</td></tr>` : ''}</table>`; }
-        return `<div class="small">${c.intro}</div>${sym ? `<div class="small hint" style="margin-top:4px">關鍵的幾問</div><ul class="small ans">${sym}</ul>` : ''}<div class="anskey small">${ans}</div>`;
+        return `<div class="small">${c.intro}</div>${sym ? `<div class="small hint" style="margin-top:4px">關鍵的幾問</div><ul class="small ans">${sym}</ul>` : ''}<div class="anskey small">${ans}</div>${sh ? bianNotes(c) : ''}`;
+    }
+    /* 札記裡這位病人遇過的誤治變證（2026-12-01 玩家反應：變證也要翻得到）：錯在哪裡、變成什麼、條文、變證的正解。
+       札記有記的（metaCase），加上這一輪已結案、還沒寫進札記的（更新前就治過的病人） */
+    function bianNotes(c) {
+        const m = loadMeta(), keys = m.bian.filter(k => k.split('|')[0] === c.id);
+        const cur = P[c.id] && P[c.id].status === 'closed' && bianKey(P[c.id]);
+        if (cur && !keys.includes(cur)) keys.push(cur);
+        const seen = keys.map(k => k.split('|')).filter(([, from, cls, to]) => SH.PATTERNS[from] && SH.PATTERNS[to]);
+        const all = Object.keys(BIAN).filter(k => k.split('+')[0] === c.pattern).length;
+        const left = Math.max(0, all - new Set(seen.map(([, from, cls]) => (BIAN[from + '+' + cls] ? cls : famOf(cls)))).size);
+        const body = seen.map(([, from, cls, to]) => {
+            const f = SH.FORMULAS[cls], o = (SH.OUTCOME[from] || {})[cls] || (SH.OUTCOME[from] || {})[famOf(cls)];
+            return `<div class="anskey small"><div class="t">誤治變證</div><table class="rec">
+                <tr><td>錯在哪裡</td><td>${bianWhy(from, f ? f.name : '別的方')}誤治之後變成<b class="name">${SH.PATTERNS[to].name}</b>。${o && o.t ? `<br><span class="dim">${o.t}</span>` : ''}</td></tr>
+                ${inTiao(to, bianQ(from, cls, to)) ? '' : `<tr><td>書上</td><td>${bianQ(from, cls, to)}</td></tr>`}${shAnswer(to, '變證的正解')}</table></div>`;
+        }).join('');
+        const more = left && !isAmateur() ? `<div class="small dim" style="margin-top:4px">這一證開錯藥會變證的，還有 ${left} 種沒有遇過。</div>` : '';
+        return body + more;
     }
     const NOTE_TABS = [['sum', '總覽'], ['case', '病人'], ['card', '小卡穴位'], ['ach', '成就'], ['epi', '心法困境']];
     function notesHTML() {
@@ -20227,6 +20251,12 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         shaoyin: '少陰病，脈沉者，急溫之，宜四逆湯。'
     };
     const bianOn = (p, to) => { p.c = Object.assign({}, p.c, { pattern: to }); };
+    /* 醫案、札記說明錯在哪裡：初診該用哪首、開了哪首（2026-12-01 玩家反應） */
+    const bianWhy = (from, rx) => { const p = SH.PATTERNS[from]; return `初診時是${p.name}，該用${SH.FORMULAS[p.formula].name}，卻開了${rx}，`; };
+    const bianQ = (from, cls, to) => BIAN_Q2[from + '+' + cls] || BIAN_Q2[from + '+' + famOf(cls)] || BIAN_Q[to] || '';
+    /* 變證引的那一條，和下面「變證的正解」列的條文是同一條時，就不重複 */
+    const bareQ = (s) => String(s || '').replace(/[\s「」『』…。，、；：！？‧]/g, '');
+    const inTiao = (to, q) => !!(q && TIAO[to] && bareQ(TIAO[to].t).includes(bareQ(q)));
     function shRevisit() {
         const res = V.results[V.results.length - 1];
         if (V.round === 1 && res.r === 'worse' && !V.bian && !V.tutor && !isAmateur()) {
@@ -20300,7 +20330,8 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         const c = V.c, p = SH.PATTERNS[c.pattern];
         const mark = (ok) => (ok ? '<span class="up">相符</span>' : '<span class="down">不符</span>');
         const keyAsked = (c.keyQ || ['sweat', 'pulse', 'chill']).filter(k => V.asked.includes(k)).length;
-        const rows = V.results.map((r, i) => `<tr><td>${i === 0 ? '初診處方' : '複診處方'}</td><td>${r.rx}<br><span class="${rCls(r.r)}">${R_NAME[r.r]}</span>${r.fate ? '　<span class="hint">（無常）</span>' : ''}${r.why ? `　<span class="dim">${r.why}</span>` : ''}</td></tr>`).join('');
+        /* 沒治好的那一帖，把回診時看到的結果（錯在哪裡）也記進醫案（2026-12-01 玩家反應：誤治變證看不到錯誤的原因） */
+        const rows = V.results.map((r, i) => `<tr><td>${i === 0 ? '初診處方' : '複診處方'}</td><td>${r.rx}<br><span class="${rCls(r.r)}">${R_NAME[r.r]}</span>${r.fate ? '　<span class="hint">（無常）</span>' : ''}${r.why ? `　<span class="dim">${r.why}</span>` : ''}${r.r !== 'cured' && r.t ?`<br><span class="dim">${r.t}</span>` : ''}</td></tr>`).join('');
         const last = V.results[V.results.length - 1];
         const firstRight = V.results[0].cls === p.formula;
         const showAns = V.referred || !(firstRight && last.r === 'cured');      // 沒治好、轉介、或第一帖開錯了，都列正解
@@ -20321,7 +20352,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
             <table class="rec small">
                 <tr><td>實際的證</td><td><b class="name">${p.name}</b>（${p.alias}）　治法：${p.law}　主方：${SH.FORMULAS[p.formula].name}</td></tr>
                 <tr><td>我問了</td><td>${V.asked.map(id => SH.QUESTIONS.find(q => q.id === id).q).join('、')}（三個關鍵問題問到 ${keyAsked} 個）</td></tr>
-                ${V.bian ? `<tr><td>變證</td><td>初診時是${SH.PATTERNS[V.bian.from].name}，誤治之後變成<b class="name">${p.name}</b>。<br><span class="dim">${V.bian.q || BIAN_Q[V.bian.to] || ''}</span></td></tr>` : ''}
+                ${V.bian ? `<tr><td>變證</td><td>${bianWhy(V.bian.from, (SH.FORMULAS[V.results[0].cls] || {}).name || V.results[0].rx)}誤治之後變成<b class="name">${p.name}</b>。${showAns && inTiao(c.pattern, V.bian.q || BIAN_Q[V.bian.to]) ? '' : `<br><span class="dim">${V.bian.q || BIAN_Q[V.bian.to] || ''}</span>`}</td></tr>` : ''}
                 ${patRow(SH.PATTERNS, mark)}
                 ${V.results.some(r => r.ding !== undefined) ? `<tr><td>醫囑</td><td>${V.results.filter(r => r.ding !== undefined).map(r => r.ding ? '<span class="up">交代得對</span>' : '<span class="down">交代錯了</span>').join('、')}</td></tr>` : ''}
                 ${rows}
