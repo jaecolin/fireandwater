@@ -17611,10 +17611,14 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
     function houseCall(p) {
         p.houseAsked = true;
         V = null; hud();
-        const text = `天還沒亮，${p.c.name}的家人就等在醫館門口：「他昨夜又重了些，下不了床。大夫，能不能走一趟？」`;
+        /* 對岸的病人（FERRY.across.ids，2026-12-02 渡口）：要過河，精力 −10 加船錢（水仙、老樊不收），阿壯的轎子只送到渡口 −6 */
+        const far = FERRY.across.ids.includes(p.c.id), sedan = !!S.flags.nbSedan;
+        const cost = far ? (sedan ? 6 : 10) : (sedan ? 3 : 8), fare = far ? outFare() : 0;
+        const text = far ? FERRY.across.call.replace(/\{name\}/g, p.c.name) : `天還沒亮，${p.c.name}的家人就等在醫館門口：「他昨夜又重了些，下不了床。大夫，能不能走一趟？」`;
         const opts = [
-            { name: '走一趟', sub: S.flags.nbSedan ? '阿壯的轎子已經在門口' : '背起藥箱，跟他回去', hint: `精力 −${S.flags.nbSedan ? 3 : 8}。他的信任 +8，回診照常`, go: true,
-              log: `我背起藥箱跟著他走。巷子很深，屋裡很暗，${p.c.name}躺在床上，看見我進門，眼睛亮了一下。` },
+            { name: '走一趟', sub: far ? (sedan ? FERRY.across.sedan : FERRY.across.goSub) : (sedan ? '阿壯的轎子已經在門口' : '背起藥箱，跟他回去'),
+              hint: `精力 −${cost}${fare ? `，船錢 ${fare}` : ''}。他的信任 +8，回診照常`, go: true,
+              log: far ? FERRY.across.goLog.replace(/\{name\}/g, p.c.name) : `我背起藥箱跟著他走。巷子很深，屋裡很暗，${p.c.name}躺在床上，看見我進門，眼睛亮了一下。` },
             { name: '請他們抬來', sub: '醫館裡東西齊全，請家人把人抬過來', hint: '他的信任 −8，信任不夠就不來了',
               log: '我說醫館裡東西齊全，請他們把人抬過來。家人愣了一下，低頭走了。' }];
         panel(`<h3>出診 <span>${p.c.name}</span></h3><div class="see">${text}</div>
@@ -17622,7 +17626,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         speak(narr(text));
         $$('#panel [data-d]').forEach(b => b.onclick = () => {
             const o = opts[+b.dataset.d];
-            if (o.go) { addEnergy(S.flags.nbSedan ? -3 : -8); p.trust = clamp(p.trust + 8); p.lost = false; p.house = true; }
+            if (o.go) { addEnergy(-cost); S.money -= fare; p.trust = clamp(p.trust + 8); p.lost = false; p.house = true; }
             else { p.trust = clamp(p.trust - 8); if (p.trust < 40) p.lost = true; }
             S.dilLog.push(`出診　${p.c.name}（${o.name}）`);
             hud();
@@ -18710,23 +18714,36 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
     const OUT = {"places":[{"key":"shan","name":"山徑","desc":"出城往西，順著砍柴人的小路上山。松林底下、向陽的山坡，藥最多。","arrive":"山路越走越窄。松針鋪了一地，踩下去沒有聲音。"},{"key":"he","name":"河灘","desc":"城牆外的河灘與淺水沼澤。水邊的藥，多半要彎腰、捲褲腳。","arrive":"河灘上的沙還是濕的。蘆葦後面，有一片淺水。"},{"key":"tian","name":"對岸田野","desc":"從渡口搭船過河，對岸是村子和田埂。田邊、籬笆下、果園裡都找得到藥。","arrive":"艄公把船撐到對岸。田埂上有人在割稻，狗遠遠地叫了兩聲。"}],"herbs":[{"id":"chaihu","place":"shan","part":"根","when":"春、秋","look":"葉子細長像竹葉，秋天開小黃花。挖出來的根是褐色的。"},{"id":"huangqin","place":"shan","part":"根","when":"春、秋","look":"向陽的山坡上，開藍紫色的花。根折斷是黃的，放久了會轉綠。"},{"id":"gegen","place":"shan","part":"塊根","when":"秋、冬","look":"藤蔓爬滿了半面山坡。根又粗又長，切開來全是粉和筋。"},{"id":"jiegengh","place":"shan","part":"根","when":"春、秋","look":"開藍紫色的鐘形花。根折斷會流出白色的汁。"},{"id":"fuling","place":"shan","part":"菌核","when":"夏末到秋","look":"老松樹的根旁，土裂開一道縫。往下挖，是一塊一塊黑褐色、像紅薯的東西。"},{"id":"suanzaoren","place":"shan","part":"種子","when":"秋末","look":"多刺的矮叢，結紅褐色的小果，咬一口是酸的。要的是果核裡的仁。"},{"id":"shanzhuyu","place":"shan","part":"果肉","when":"秋末冬初","look":"果子紅得像小棗。要把核去掉，只留果肉。"},{"id":"zhizi","place":"shan","part":"果實","when":"秋","look":"果子上有幾道直稜，熟了是紅黃色的。"},{"id":"wuzhuyu","place":"shan","part":"將熟的果實","when":"秋","look":"小果一簇一簇的，還沒裂開就要採。湊近一聞，辛得嗆鼻。"},{"id":"baitouweng","place":"shan","part":"根","when":"春、秋","look":"結果以後，滿頭白色的長毛，風一吹，像老人家的白頭。"},{"id":"xuanfuhua","place":"shan","part":"花","when":"夏、秋","look":"山路邊一叢叢黃色的小花，像小號的菊花。"},{"id":"zexie","place":"he","part":"塊莖","when":"冬","look":"淺水裡長著葉子像湯匙的草。冬天葉子枯了，往泥裡摸，是圓圓的塊莖。"},{"id":"yinchen","place":"he","part":"嫩苗","when":"春","look":"河岸沙地上灰白色、軟綿綿的嫩苗。老人家說：三月茵陳四月蒿，過了時節就沒用了。"},{"id":"dengxin","place":"he","part":"莖髓","when":"夏末到秋","look":"水邊一叢叢細細圓圓的莖。剝開來，裡面是白色鬆軟的髓。"},{"id":"zhuyeh","place":"he","part":"葉","when":"四季","look":"河邊的竹林。挑青翠的嫩葉摘。"},{"id":"bohe","place":"he","part":"莖葉","when":"夏、秋","look":"方方的莖，葉子一揉，手上一股涼香。"},{"id":"muzei","place":"he","part":"莖","when":"夏、秋","look":"莖是空心的，一節一節，摸起來粗粗的。木匠拿它來磨木頭。"},{"id":"banxia","place":"tian","part":"塊莖","when":"夏、秋","look":"田邊一根莖頂著三片葉子。挖出來的小塊莖生的麻嘴，要炮製過才能入藥。"},{"id":"xiebai","place":"tian","part":"鱗莖","when":"夏、秋","look":"長得像小蒜，葉子細細的、中空，拔起來一股蒜味。"},{"id":"gualoushi","place":"tian","part":"果實","when":"秋","look":"籬笆上的藤，掛著一個個黃熟的圓果。"},{"id":"gualougen","place":"tian","part":"根","when":"秋、冬","look":"同一株栝蔞，往下挖。根又粗又白，磨出來的粉叫天花粉。"},{"id":"maidong","place":"tian","part":"塊根","when":"夏","look":"細長的葉子長成一叢。根上結著一顆顆紡錘形的小塊。"},{"id":"shengdi","place":"tian","part":"塊根","when":"秋","look":"葉子貼著地長，開紫紅色的筒狀花。根鮮的時候是黃的，一掐就出汁。"},{"id":"taoren","place":"tian","part":"種仁","when":"夏末","look":"果園裡熟落的桃子，敲開硬核，取裡面的仁。"},{"id":"xingren","place":"tian","part":"種仁","when":"夏","look":"杏子熟了，取核裡的仁。苦的那一種才入藥，不能多吃。"},{"id":"juemingzi","place":"tian","part":"種子","when":"秋","look":"細長的豆莢，種子是菱方形的，綠褐色，發亮。"},{"id":"qingxiangzi","place":"tian","part":"種子","when":"秋","look":"穗子像雞冠花。抖一抖，掉下來的是黑亮扁圓的小種子。"}]};
     const OUT_POS = { back: [55, 66], shan: [14, 24], he: [23, 50], tian: [74, 28], yz: [91, 11] };          // 照 bg-out.webp 量的：城門、石階山路、河灘蘆葦、對岸田埂、荒坡上的義莊
     SPOT_PLACE.out = '城外';
+    /* 渡口（2026-12-02 佑彥：「甲，照草稿做」，審稿頁 審稿/3-已審存檔/渡口（草稿）.html；資料 內容/渡口草稿.json，一次性抄進來，改草稿要手動同步 FERRY；DU 是杜掌櫃）。
+       城外第四處：這一輪看過的渡口病人一位演一次（治好的近況、算探望；沒治好的原本那句），都沒有就是艄公的河上消息。
+       兌現謝禮：老樊也不收船錢、老岑對岸田野多採 1 味。對岸的病人出診要過河（houseCall） */
+    const FERRY = {"place":{"key":"du","name":"渡口","cost":"精力 −2","pos":[84,52],"desc":"城門外往東，河邊的渡口。擺渡的、撐船的、擺粥攤的，都在這裡討生活。","first":["渡口的石階長了青苔。一條烏篷船靠在棧橋邊，艄公蹲在船頭抽旱菸，看見我背著藥箱，站了起來。","「大夫要過河？還是來看人的？渡口這些人，風裡來水裡去，不是腸胃就是筋骨，沒有一個是好的。」"],"arrive":"棧橋踩上去咯吱響。河風帶著一點魚腥味。"},"people":[{"id":"shui","good":"阿水在船上扒飯，碗裡冒著熱氣。他把碗舉起來給我看：「熱的，大夫，熱的。」"},{"id":"mo","good":"莫嫂的粥攤又開了。她硬要盛一碗給我：「大夫喝了再走。你說的我記著，我自己現在也只喝熱的。」"},{"id":"shuixian","good":"水仙把船撐過來，篙子往水裡一插：「大夫上船，不收錢。」她回頭跟人搭話，脖子轉得可靈活了。"},{"id":"fanchuan","good":"老樊握著篙，手指的關節還是粗，可是不腫了。「陰天還會痠，」他說，「船撐得動，夠了。」"},{"id":"cen","good":"老岑坐在船尾補網，腰板挺得直直的。他說對岸山上哪幾面坡的藥長得好，他都知道，哪天要採，他撐船送我去。"}],"news":["艄公說，上游下了雨，河水漲了半尺。對岸的人要進城看病，得等水退。","艄公說，對岸的人看病要過河，一來一回就是半天。小病拖成大病，多半是這樣拖出來的。","艄公說，前幾天有個對岸的婦人抱著孩子過河，船還沒靠岸，孩子就不哭了。他沒說後來怎樣，我也沒問。"],"across":{"ids":["yin"],"call":"天還沒亮，{name}的姪子就等在醫館門口，褲腳還是濕的，是摸黑過河來的：「叔叔昨夜又重了些，下不了床。大夫，能不能過河走一趟？」","goSub":"過河，跟他回去","goLog":"渡船靠了岸，又爬了半里荒坡。{name}躺在義莊後頭的小屋裡，看見我進門，眼睛亮了一下。","sedan":"阿壯的轎子只能送到渡口"}};
+    OUT_POS.du = FERRY.place.pos;
+    const duFree = () => nbFriend(P.shuixian) || nbFriend(P.fanchuan);
+    const duPeople = () => FERRY.people.map(x => ({ x, p: P[x.id] })).filter(o => o.p && o.p.status === 'closed' && !o.p.du && !o.p.tutor);
     const pickedNow = () => S.flags.picked !== undefined && S.day - S.flags.picked < BOOST_DAYS;
-    const outFare = () => (nbFriend(P.shuixian) ? 0 : 2);
+    const outFare = () => (duFree() ? 0 : 2);
+    const fareWho = () => (nbFriend(P.shuixian) ? '水仙' : '老樊');
+    const outExtra = (k) => (k === 'shan' && nbFriend(P.jiang) ? 1 : 0) + (k === 'tian' && nbFriend(P.cen) ? 1 : 0);
     const outRate = () => (isAmateur() ? 1 : [0.5, 0.7, 0.85, 0.95][Math.min(3, bookLv('bc'))]);
     const yzDead = () => Object.values(P).filter(p => (p.malDied || p.wuchang || p.plagueDied) && !p.yz && !p.tutor);
     function outMap() {
         V = null; hud();
         const fare = outFare(), dead = yzDead(), rate = Math.round(outRate() * 100), n = bookLv('bc') >= 2 ? 2 : 1;
-        const cost = { shan: '精力 −6', he: '精力 −4', tian: `精力 −4，船錢 ${fare}${fare ? '' : '（水仙不收）'}` };
+        const cost = { shan: '精力 −6', he: '精力 −4', tian: `精力 −4，船錢 ${fare}${fare ? '' : `（${fareWho()}不收）`}` };
+        const why = { shan: '（阿江說過哪一面坡的藥好）', tian: '（老岑撐船送我去）' };
         const acts = [
             { a: 'back', name: '回城', sub: '不出城了，回城南街上' },
             ...OUT.places.map(p => ({ a: p.key, name: p.name, off: S.energy < 8 || (p.key === 'tian' && S.money < fare),
-                sub: `${p.desc}${cost[p.key]}。這次採到的機會約 ${rate}%，採到 ${n + (p.key === 'shan' && nbFriend(P.jiang) ? 1 : 0)} 味${p.key === 'shan' && nbFriend(P.jiang) ? '（阿江說過哪一面坡的藥好）' : ''}` })),
+                sub: `${p.desc}${cost[p.key]}。這次採到的機會約 ${rate}%，採到 ${n + outExtra(p.key)} 味${outExtra(p.key) ? why[p.key] : ''}` })),
+            { a: 'du', name: FERRY.place.name, cur: duPeople().length > 0, off: S.energy < 2,
+              sub: `${FERRY.place.desc}${FERRY.place.cost}。${duPeople().length ? `${duPeople()[0].p.c.name}在那裡。` : '去河邊走走，聽艄公說說河上的事。'}` },
             { a: 'yz', name: '義莊', cur: dead.length > 0, sub: `城外荒坡上的義莊，停放待葬的靈柩。精力 −2。${dead.length ? `${dead[0].c.name}停在那裡。` : '去走一趟，上一炷香。'}` }
         ];
         const doAct = (a) => {
             if (a === 'back') return street();
             if (a === 'yz') return yzVisit();
+            if (a === 'du') return duVisit();
             return outPick(a);
         };
         speak(narr('出了城門，土路分成三條：一條上山，一條往河邊，一條通到渡口。遠處的荒坡上，是義莊。'));
@@ -18737,7 +18754,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         addEnergy(k === 'shan' ? -6 : -4);
         if (k === 'tian') S.money -= outFare();
         const lit = loadMeta().herbs || [];
-        const n = (lv >= 2 ? 2 : 1) + (k === 'shan' && nbFriend(P.jiang) ? 1 : 0);
+        const n = (lv >= 2 ? 2 : 1) + outExtra(k);
         const pool = OUT.herbs.filter(h => h.place === k).sort(() => Math.random() - 0.5)
             .sort((a, b) => lit.includes(a.id) - lit.includes(b.id));          // 圖鑑還沒點亮的優先
         const got = Math.random() < outRate() ? pool.slice(0, n) : [];
@@ -18761,6 +18778,30 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         $('#pt-name').textContent = pl.name;
         speak([narr(pl.arrive)].concat(got.map(h => narr(`${SH.HERBS[h.id].name}：${h.look}`))));
         $('#next').onclick = () => freeAction(`我在${pl.name}採到${names.join('、')}，曬乾收進藥櫃。`);
+    }
+    /* 渡口：精力 −2。第一次先見艄公；這一輪看過、已結案的渡口病人一位演一次（p.du），治好的心神 +2、算一次探望（callN），
+       沒治好的演他病例裡原本那句；都沒有就輪流說河上消息，心神 +1 */
+    function duVisit() {
+        addEnergy(-2);
+        const ls = [];
+        if (!S.flags.duSeen) { S.flags.duSeen = true; ls.push(narr(FERRY.place.first[0]), { who: '艄公', text: FERRY.place.first[1].replace(/^「|」$/g, '') }); }
+        else ls.push(narr(FERRY.place.arrive));
+        const o = duPeople()[0];
+        let eff = '';
+        if (o) {
+            o.p.du = true;
+            if (nbFriend(o.p)) { ls.push(narr(o.x.good)); o.p.callN = (o.p.callN || 0) + 1; addSpirit(2); eff = '心神 +2'; }
+            else if (o.p.c.angry) ls.push(narr(o.p.c.angry));
+            S.dilLog.push(`渡口　${o.p.c.name}`);
+        } else {
+            const i = (S.flags.duNews || 0) % FERRY.news.length;
+            S.flags.duNews = i + 1;
+            ls.push(narr(FERRY.news[i])); addSpirit(1); eff = '心神 +1';
+            S.dilLog.push('渡口');
+        }
+        hud();
+        story('渡口', o ? o.p.c.name : '河邊', ls.concat(eff ? [narr(`（${eff}）`)] : []),
+            () => freeAction(o ? `我到渡口看了${o.p.c.name}。` : '我到渡口走了一趟。'), 'bg-out-du.webp');
     }
     /* 義莊：這一局過世的病人（醫死、無常、疫中沒等到）停在這裡，一位一位去上香；沒有的話，就是去走一趟。看守是義莊老殷（治好過他才叫得出名字） */
     function yzVisit() {
@@ -21210,7 +21251,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
     }, 1200);
 
     /* 供測試用：只在本機（127.0.0.1）或網址加 ?test=1 時打開（2026-11-26 正式上架準備） */
-    if (/[?&]test=1/.test(location.search) || location.hostname === '127.0.0.1') window.__clinic = { JF, HUORAN, PLAGUE, loadMeta, saveMeta, ACH, S, P, livingCost, get V() { return V; }, BIAN, BIAN_Q2, BIAN_AFTER, BIAN_ROUTE, bianKOf, NB, nbHelp, nbFriend, OUT, herbQ, herbQNow, pickedNow, famOf, jingOf, isJg, FATAL, caredMost, laterOf, stageChain, SH, EY, classify, saveGame, loadGame, readSave, showTitle, setMuted, DILEMMAS, dilemma, dispute,
+    if (/[?&]test=1/.test(location.search) || location.hostname === '127.0.0.1') window.__clinic = { JF, HUORAN, PLAGUE, loadMeta, saveMeta, ACH, S, P, livingCost, get V() { return V; }, BIAN, BIAN_Q2, BIAN_AFTER, BIAN_ROUTE, bianKOf, NB, nbHelp, nbFriend, OUT, FERRY, duPeople, outFare, duVisit, houseCall, outMap, herbQ, herbQNow, pickedNow, famOf, jingOf, isJg, FATAL, caredMost, laterOf, stageChain, SH, EY, classify, saveGame, loadGame, readSave, showTitle, setMuted, DILEMMAS, dilemma, dispute,
                         get track() { return wantTrack; }, get muted() { return muted; } };
 })();
 </script>
@@ -21242,9 +21283,9 @@ if (/[?&]test=1/.test(location.search) || location.hostname === '127.0.0.1') win
             if (S.money < 15 && S.energy > 60) return 'dry';
             return S.energy > 75 ? 'cabinet' : 'open';
         }
-        if (ph === 'out') { const g = st.outGo; st.outGo = ''; return g && has(g) ? g : 'back'; }          // 城外：pol.out 指定去哪一處（shan、he、tian、yz、any）；去不了就回城
+        if (ph === 'out') { const g = st.outGo; st.outGo = ''; return g && has(g) ? g : 'back'; }          // 城外：pol.out 指定去哪一處（shan、he、tian、du、yz、any）；去不了就回城
         if (ph === 'street') {
-            if (pol.out && S.ch >= 1 && st.outDay !== S.day && Math.random() < (pol.outP || 0.5)) { st.outDay = S.day; st.outGo = pol.out === 'any' ? ['shan', 'he', 'tian', 'yz'][Math.floor(Math.random() * 4)] : pol.out; return 'out'; }
+            if (pol.out && S.ch >= 1 && st.outDay !== S.day && Math.random() < (pol.outP || 0.5)) { st.outDay = S.day; st.outGo = pol.out === 'any' ? ['shan', 'he', 'tian', 'du', 'yz'][Math.floor(Math.random() * 5)] : pol.out; return 'out'; }
             if (pol.act !== 'smart' || st.shopDay === S.day) return 'home';
             const w = Object.values(C().P).filter(p => p.status === 'waiting');
             if (w.some(p => p.lost || p.trust < 40)) { const p = w.slice().sort((x, y) => x.trust - y.trust)[0]; return 'v-' + Object.keys(C().P).find(k => C().P[k] === p); }
