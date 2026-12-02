@@ -717,6 +717,9 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
 .lamp { position: absolute; width: 26px; height: 26px; transform: translate(-50%, -110%); border-radius: 50%; pointer-events: none;
         background: radial-gradient(circle, rgba(255, 214, 120, 0.95) 0 3px, rgba(255, 190, 80, 0.45) 5px, transparent 70%); animation: flick 2.6s ease-in-out infinite alternate; }
 @keyframes flick { from { opacity: 0.75; } to { opacity: 1; } }
+.pickcard { display: flex; gap: 10px; align-items: flex-start; margin-top: 8px; }      /* 城外採藥：採到的藥 */
+.pickcard img { width: 64px; height: 64px; object-fit: cover; border-radius: 6px; flex: none; }
+.lamp.nb { background: radial-gradient(circle, rgba(255, 120, 90, 0.95) 0 3px, rgba(220, 60, 40, 0.5) 5px, transparent 70%); }      /* 街坊情：演過、幫過忙的人家 */
 @media (prefers-reduced-motion: reduce) { .lamp { animation: none; } }
 .nt-tip { position: absolute; z-index: 3; width: 15em; padding: 7px 10px; pointer-events: none; font-size: 0.88em; line-height: 1.55; }
 .nt-info { position: absolute; z-index: 2; left: 50%; bottom: 3%; transform: translateX(-50%); width: min(94%, 36em); padding: 5px 12px; background: rgba(6, 10, 34, 0.82); font-size: 0.92em; text-align: center; line-height: 1.6; }
@@ -1336,6 +1339,34 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
        "flavor": "苦",
        "meridian": "心、小腸、膀胱",
        "use": "通利血脈，利尿通淋（《傷寒論》的通草，即今之木通）"
+      },
+      "bohe": {
+       "name": "薄荷",
+       "q": "涼",
+       "flavor": "辛",
+       "meridian": "肺、肝",
+       "use": "疏散風熱，清利頭目，疏肝行氣"
+      },
+      "juemingzi": {
+       "name": "決明子",
+       "q": "微寒",
+       "flavor": "甘、苦、鹹",
+       "meridian": "肝、大腸",
+       "use": "清熱明目，潤腸通便"
+      },
+      "qingxiangzi": {
+       "name": "青葙子",
+       "q": "微寒",
+       "flavor": "苦",
+       "meridian": "肝",
+       "use": "清肝瀉火，明目退翳"
+      },
+      "muzei": {
+       "name": "木賊",
+       "q": "平",
+       "flavor": "甘、苦",
+       "meridian": "肺、肝",
+       "use": "疏散風熱，明目退翳"
       },
       "chixiaodou": {
        "name": "赤小豆",
@@ -16412,6 +16443,20 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
     const CASE_LV = { chen: 1, c1: 1, wen: 1, bo: 2, c4: 2, c2: 2, hu: 3, c3: 3, c5: 3, shui: 4, c6: 4 };
     const CASE_ORD = { chen: 1, c1: 2, wen: 3 };
     const lvOf = (c) => c.lv || CASE_LV[c.id] || 1;
+    /* 街坊情（2026-12-02 佑彥選乙）：札記裡還沒演過街坊情的專屬人物優先上門。立業章換進 2 位、盛年與傳承章各 1 位（程度要合這一章） */
+    function nbPri(pool, picks, k) {
+        const want = [0, 2, 1, 1, 0][k] || 0;
+        if (!want) return picks;
+        const done = new Set((loadMeta().nb || []).map(s => s.split('|')[0]));
+        const isNb = (id) => NB.list.some(n => n.id === id);
+        const pri = pool.filter(x => isNb(x.id) && !done.has(x.id) && x.lv === k + 1 && !picks.includes(x.id)).sort(() => Math.random() - 0.5);
+        const have = picks.filter(id => isNb(id) && !done.has(id)).length;
+        const out = picks.slice();
+        pri.slice(0, Math.max(0, want - have)).forEach(x => {
+            for (let i = out.length - 1; i >= 0; i--) { const c = caseById(out[i]); if (c && !c.life && !isNb(out[i])) { out[i] = x.id; break; } }
+        });
+        return out;
+    }
     function planChapter(k) {
         const seen = (loadMeta().cases) || {};
         /* 長期病人（c.life）只在自己那一章上門，而且排第一位；錯過那一章就不來了，免得後面的病程超出五章 */
@@ -16419,7 +16464,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
             .map(c => ({ id: c.id, lv: lvOf(c), s: c.life || !seen[c.id] ? 0 : 1, o: c.life ? 0 : (c.ord || CASE_ORD[c.id] || 10 + Math.random() * 80) }))
             /* 病人輪替（2026-11-22）：札記裡還沒看過的病人優先，玩第二、三輪會遇到新面孔；其次是合乎這一章程度的，同程度隨機 */
             .sort((a, b) => (a.s - b.s) || (b.lv - a.lv) || (a.o - b.o));
-        const picks = pool.slice(0, quotaOf(k)).map(x => x.id);
+        const picks = nbPri(pool, pool.slice(0, quotaOf(k)).map(x => x.id), k);
         /* 門診日調整（2026-11-24 佑彥選乙）：新病人分三天上門（原本兩天），多出來的人數排在前面幾天 */
         const out = {}; let at = 0;
         const days = arrDays(picks.length);
@@ -16576,7 +16621,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
     function loadMeta() {
         let m = null;
         try { m = JSON.parse(localStorage.getItem(META_KEY) || memMeta); } catch (e) { try { m = JSON.parse(memMeta); } catch (e2) { m = null; } }
-        return Object.assign({ runs: 0, ach: [], cases: {}, dil: [], epi: [], books: 0, herbs: [], cards: [], xue: [], qj: [], bian: [] }, m || {});
+        return Object.assign({ runs: 0, ach: [], cases: {}, dil: [], epi: [], books: 0, herbs: [], cards: [], xue: [], qj: [], bian: [], nb: [] }, m || {});
     }
     function saveMeta(m) {
         memMeta = JSON.stringify(m);
@@ -16711,7 +16756,11 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
             ans = `<table class="rec"><tr><td>證</td><td><b class="name">${p.name}</b>${p.alias ? `（${p.alias}）` : ''}</td></tr>
                 <tr><td>處置</td><td><b class="name">${pl.name}</b>${pl.sub ? `<br><span class="dim">${pl.sub}</span>` : ''}</td></tr>
                 ${c.quote && c.quote.text ? `<tr><td>引文</td><td>${c.quote.src}：「${c.quote.text}」</td></tr>` : ''}</table>`; }
-        return `<div class="small">${c.intro}</div>${sym ? `<div class="small hint" style="margin-top:4px">關鍵的幾問</div><ul class="small ans">${sym}</ul>` : ''}<div class="anskey small">${ans}</div>${sh ? bianNotes(c) : ''}`;
+        /* 街坊情（2026-12-02）：這位病人後來回來過、幫過忙的，多一行「後來」 */
+        const NBW = { court: '公堂上替我說話', death: '我上公堂那天，退堂時塞給我兩個饅頭', plagueHerb: '疫裡送藥材來', plagueHand: '疫裡來替我看長凳',
+            sick: '我病倒那天，守在醫館門口', poor: '我付不出生計那晚，在門口放了米菜', book: '晚年替我印書', own: '治好以後，又回來找過我' };
+        const later = [...new Set(loadMeta().nb.filter(s => s.split('|')[0] === c.id).map(s => NBW[s.split('|')[1]]).filter(Boolean))].join('；');
+        return `<div class="small">${c.intro}</div>${later ? `<div class="small up" style="margin-top:4px">後來：${later}。</div>` : ''}${sym ? `<div class="small hint" style="margin-top:4px">關鍵的幾問</div><ul class="small ans">${sym}</ul>` : ''}<div class="anskey small">${ans}</div>${sh ? bianNotes(c) : ''}`;
     }
     /* 札記裡這位病人遇過的誤治變證（2026-12-01 玩家反應：變證也要翻得到）：錯在哪裡、變成什麼、條文、變證的正解。
        札記有記的（metaCase），加上這一輪已結案、還沒寫進札記的（更新前就治過的病人） */
@@ -17205,7 +17254,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         wen: { name: '《溫疫論》', short: '溫疫', who: WYK, how: '盛年之後的那場溫疫，師父交給我',
                lv: ['溫疫看診；選方時開放《溫疫論》', '待定', '待定'] },
         bc: { name: '《本草綱目》', short: '本草', who: LSZ, how: '杜掌櫃開始供藥之後，到書肆買來研讀',
-              lv: ['本草圖鑑的卡片看得到歸經與功效', '藥材品質升一級', '藥材品質再升一級，杜掌櫃留道地藥材給我'],
+              lv: ['本草圖鑑的卡片看得到歸經與功效，出城採藥比較容易採到', '藥材品質升一級，採藥一次採到兩味', '自己採的藥是道地的（採藥後幾個門診日）'],
               meet: [narr('杜掌櫃的藥送來那晚，我把藥一味一味倒在桌上，才發現好些我只認得名字。'),
                      narr('我翻開《本草綱目》。書頁之間，有位背著藥簍的長者抬起頭來。'),
                      { who: LSZ, text: '藥要親眼看過、親口嘗過，才算認得。' },
@@ -17229,12 +17278,12 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         if (S.flags.daodi) return 3;          // 晚年杜掌櫃交棒，最後一次親手挑的道地藥材（人物線 D3）
         let q = S.flags.duSupply ? 1 : 0;
         if (S.skill >= 20 || bookLv('bc') >= 2) q++;
-        if (bookLv('bc') >= 3) q++;
+        /* 本草三重原本直接到道地；2026-12-02 起要本草三重而且採過藥的那幾天才是道地（見 herbQNow） */
         if (S.flags.duCold) q = Math.min(q, 1);          // 欠杜掌櫃的帳太久，他不再給上等的（2026-11-22）
         return Math.min(3, q);
     }
     /* 在藥行買的上等藥材（或還清帳時杜掌櫃送的）：往後幾個門診日，藥材多升一級 */
-    const herbQNow = () => Math.min(3, herbQ() + ((S.hqBoost || 0) > 0 ? 1 : 0));
+    const herbQNow = () => Math.min(S.flags.daodi || (bookLv('bc') >= 3 && pickedNow()) ? 3 : 2, herbQ() + ((S.hqBoost || 0) > 0 ? 1 : 0));          // 道地：本草三重而且自己採過藥（城外與採藥），或杜掌櫃交棒
     const fateP = () => HQ_FATE[herbQNow()] * (bookLv('sh') >= 3 ? 0.5 : 1) * (S.today && S.today.sorted ? 0.5 : 1);
     const herbNote = () => (S.flags.duSupply ? `${HQ[herbQNow()]}等，杜掌櫃供藥` : `${HQ[herbQNow()]}等，師父藥櫃裡的藥`) + ((S.hqBoost || 0) > 0 ? `（藥行買的上等藥材還能用 ${S.hqBoost} 天）` : '');
     const DU_MEET = [narr('這天門診前，師父帶我進城，到杜家藥行取藥。'),
@@ -17325,6 +17374,111 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
             : [narr('他看見我，轉身走了。我沒有追。'), narr('師父，你說替你看看他瘦了沒有。他瘦了。')]);
     }
     /* 每天開頭挑一段人物線來演；沒有就回傳 null */
+    /* 街坊情（2026-12-02 佑彥審過 審稿/3-已審存檔/街坊情第一批（草稿）.html，選「甲加乙」；資料 內容/街坊情草稿.json）：
+       甲：難關（公堂、醫死、疫中送藥、疫中看長凳、病倒、入不敷出、著書）時，治好過的病人來幫忙。有情分算 1，情分深（探望、出診、免收）算 2，
+           這一關的專屬人物算 3；分數 3 以上幫得多。說話的人：專屬人物 > 職業合適 > 情分最高。
+       乙：10 位專屬人物，札記裡還沒演過的優先上門（planChapter），5 位當難關主角，另外 5 位在治好後的下一章演自己的後續（nbNext）。
+       演過、幫過的人家掛紅燈籠，札記記 meta.nb（「病人|哪一段」），結局後記點名 */
+    const NB = {"jobs":{"water":"船|渡|艄|漁|排|縴|撈沙","rich":"錢莊|當鋪|朝奉|帳房|掌櫃|東家|員外|老闆|鹽商|老爺|少東|少奶奶","food":"豆腐|粥|米|麵|糕|湯圓|涼粉|醃菜|掌勺|伙夫|賣菜|豆芽|瓜|酒樓|糖","scholar":"師爺|秀才|先生|山長|書吏|蒙館|說書|郡守|書坊|刻書","strong":"轎|挑水|搬|扛|石匠|木匠|鏢|武|舂米|泥水|鐵匠|縴|屠"},"crises":{"court":{"name":"公堂","jobs":["scholar","rich"],"lines":[{"who":"","text":"判決之前，堂下有人喊了一聲：「大人，小的有話說。」是{name}。"},{"who":"{name}","text":"這位大夫看過我的病。問得仔細，看得也仔細。這回的事，我不信是存心的。"}],"crowd":{"who":"","text":"堂下站著的，還有好幾張熟面孔。都是我看過的病人。"}},"death":{"name":"公堂","jobs":[],"lines":[{"who":"","text":"堂下來了幾個人，站在角落，沒有說話。都是我看過的病人。"},{"who":"","text":"退堂的時候，{name}走過來，塞給我一包東西，是兩個還熱的饅頭。"},{"who":"{name}","text":"大夫，吃了再回去。往後的病人，還等著你。"}],"crowd":null},"plagueHerb":{"name":"疫中送藥材","jobs":["water","rich"],"lines":[{"who":"","text":"疫一起，城外的藥送不進來。"},{"who":"","text":"這天一早，{name}帶著幾個人，扛來兩個麻袋。"},{"who":"{name}","text":"託人從外地調的，路上耽擱了兩天。大夫救過我，這回換我。"}],"crowd":{"who":"","text":"門口陸陸續續還有人送東西來：一把柴，一捆藥，幾個雞蛋。"}},"plagueHand":{"name":"疫中幫忙看長凳","jobs":["strong","food"],"lines":[{"who":"","text":"長凳上的人越來越多。這天一早，{name}捲著袖子進門。"},{"who":"{name}","text":"抬人、燒水、看長凳，我都會。大夫只管看病。"}],"crowd":{"who":"","text":"後來又來了幾個人，有的燒水，有的替排隊的人撐傘。"}},"sick":{"name":"疫中病倒那天","jobs":["strong","food"],"lines":[{"who":"","text":"我燒得迷迷糊糊，聽見門外有人說話。是{name}。"},{"who":"{name}","text":"大夫病了，今天不看診。要等的，我替你們倒水；等不了的，我背你們去城北。"},{"who":"","text":"那一天，門外沒有人走。"}],"crowd":null},"poor":{"name":"入不敷出","jobs":["food","rich"],"lines":[{"who":"","text":"夜裡收拾診桌，門口有人輕輕敲了兩下。"},{"who":"","text":"開門沒有人。地上放著一袋米、一把青菜，袋口夾著一張紙，寫著{name}。"}],"crowd":{"who":"","text":"隔天，再隔天，門口都有東西。不是同一個人放的。"}},"book":{"name":"晚年著書","jobs":["scholar","rich"],"lines":[{"who":"","text":"書稿寫完，要刻版、要印，都要錢。"},{"who":"","text":"消息傳出去沒幾天，{name}送來一包銀子，說是街坊湊的。"}],"crowd":{"who":"","text":"包銀子的布上，密密麻麻寫著名字。我一個一個認，都是看過的病人。"}}},"list":[{"id":"bo","role":"court","lines":[{"who":"","text":"判決之前，堂下一陣騷動。伯高撥開看熱鬧的人，走到堂前。"},{"who":"伯高","text":"這位大夫治過我。我那時候嚷著要他一天治好，他不理我，照樣一帖一帖看到好。"},{"who":"伯高","text":"方子開錯了，該賠就賠。說他存心害人，我不信。"},{"who":"","text":"縣太爺看了他一眼，把驚堂木輕輕放下。"}],"alt":{"lines":[{"who":"","text":"伯高來了。這回沒有坐轎，也沒有帶僕從，是自己走來的。"},{"who":"伯高","text":"當年我要你一天治好，你沒答應。後來我才想通，那幾天你是一天一天在看。"},{"who":"","text":"他留下一塊匾，上面兩個字：不欺。"}]},"extra":{"who":"伯高","text":"那年你還進了我家的門。郡府裡的大夫，沒有一個肯來。"}},{"id":"zhuang2","role":"own","lines":[{"who":"","text":"一早開門，門口停著一頂空轎。阿壯蹲在轎桿上啃饅頭。"},{"who":"阿壯","text":"大夫，往後要出診，叫一聲就成。轎行的兄弟都說好了，不收錢。"},{"who":"我","text":"哪有大夫坐轎去看病的。"},{"who":"阿壯","text":"那是你沒見過，躺在床上的人等大夫的樣子。"}],"day":1,"extra":{"who":"阿壯","text":"那回你來看我，巷子窄，轎子進不去。這回我扛也要把你扛進去。"}},{"id":"ma","role":"own","lines":[{"who":"","text":"茶樓掌櫃差人來說，老馬今天說最後一場，請大夫去聽。"},{"who":"","text":"老馬說完一段，醒木往桌上一拍，朝我這邊拱了拱手。"},{"who":"老馬","text":"我這張嘴，靠你又多說了好幾年。往後的台子，交給柏先生了。"},{"who":"老馬","text":"茶樓裡誰病了、誰要上門，跑堂的會先告訴你。我都交代過了。"}],"day":2,"extra":{"who":"老馬","text":"你到我家坐的那幾回，我把你說的話都記下來了。是好段子，可惜不能說。"}},{"id":"shuixian","role":"plagueHerb","lines":[{"who":"","text":"疫一起，城外的藥送不進來，渡口的船也都停了。"},{"who":"","text":"天沒亮，醫館後面的河埠頭靠了一條船，艙裡堆著麻袋。水仙站在船頭，褲腳濕到膝蓋。"},{"who":"水仙","text":"對岸的藥行還有貨，我跑了三趟。"},{"who":"","text":"我要給船錢。水仙把篙一撐，船已經離了岸。"},{"who":"水仙","text":"你救我那回，也沒跟我提錢。"}],"extra":{"who":"水仙","text":"那天你冒著雨走到渡口看我，我就想，這個人的忙，我是要幫的。"}},{"id":"doushen","role":"own","lines":[{"who":"","text":"天還沒亮，門口放著一個瓦罐，蓋子上壓著一片豆腐皮。"},{"who":"","text":"罐裡是熱豆漿。往後好些天，天天都有。"},{"who":"","text":"我去豆腐坊道謝。竇嬸推著石磨，頭也沒抬。"},{"who":"竇嬸","text":"磨豆子順手的事。你看病看到半夜，早上總得有一口熱的。"}],"day":1,"extra":{"who":"竇嬸","text":"那回你來，我家連張像樣的凳子都沒有，你就站著把脈。我記著呢。"}},{"id":"c17","role":"book","lines":[{"who":"","text":"書稿寫完那天，老范來了。背駝了，眼睛倒還亮。"},{"who":"老范","text":"這部書，我來刻。"},{"who":"","text":"我說他年紀大了，字又小。"},{"who":"老范","text":"慢慢刻。這雙眼睛是你替我保住的，這部書就該用這雙眼睛刻。"},{"who":"","text":"那部書刻了一年。印出來那天，老范把第一部捧到我面前。"}],"extra":{"who":"老范","text":"那年你到書坊看我刻版，站了一個時辰沒說話。我那時就想，這位大夫是懂手藝的。"}},{"id":"yizu","role":"own","lines":[{"who":"","text":"阿驛從京城回來，背上的包袱比平常鼓。"},{"who":"阿驛","text":"驛站裡有位老太醫告老還鄉，書箱太重，路上丟了一半。我看見這一部，就替你撿回來了。"},{"who":"","text":"書角泡過水，有幾頁黏在一起。我一頁一頁揭開，揭到半夜。"}],"day":2,"extra":{"who":"阿驛","text":"我在路上跟人說，城南有位大夫，下雪天還出門看病。他們都不信。"}},{"id":"jiang","role":"own","lines":[{"who":"","text":"阿江的竹排從上游放下來，排尾綁著三個竹簍。"},{"who":"阿江","text":"山裡採藥的託我帶的。我說是給城南那位大夫，他們挑了最好的。"},{"who":"","text":"我把竹簍送到杜家藥行。杜掌櫃翻了翻，半天沒說話。"},{"who":"杜掌櫃","text":"這是道地的。這種貨，我十年沒見過了。"}],"day":1,"extra":{"who":"阿江","text":"我黃得像橘子那陣子，排幫的人都不敢靠近我。只有你上門來看。"}},{"id":"youmi","role":"plagueHand","lines":[{"who":"","text":"疫裡米價一天一個樣，城南好幾戶人家斷了炊。"},{"who":"","text":"這天一早，醫館門口架起一口大鍋。阿尤捲著袖子在攪粥。"},{"who":"阿尤","text":"掌櫃說，米鋪出米，大夫出地方。病人等著看病，先喝一碗。"},{"who":"阿尤","text":"那年我痛得以為要死了。現在只是累，死不了。"}],"alt":{"lines":[{"who":"","text":"阿尤扛著一袋米進門。他已經不是學徒了，米鋪的帳現在歸他管。"},{"who":"阿尤","text":"掌櫃說，這袋算我的。我說，往後每個月都算我的。"}]},"extra":{"who":"阿尤","text":"你到米鋪後頭看我那天，掌櫃燉了一鍋雞湯。你一口沒喝，全留給我了。"}},{"id":"chengnai","role":"poor","lines":[{"who":"","text":"夜裡，錢莊的丫鬟提著燈籠來敲門，遞上一張銀票，底下壓著一張字條。"},{"who":"","text":"字條上寫：聽說醫館這幾天緊。這是我自己的體己錢，不必還。若一定要還，等你有了再說。"},{"who":"","text":"字跡很細，最後一筆抖了一下。"}],"alt":{"lines":[{"who":"","text":"程少奶奶的轎子經過醫館，簾子掀開一角，朝裡頭看了一眼。"},{"who":"","text":"丫鬟送進來一盒點心：少奶奶說，今年冬天，手腳都是暖的。"}]},"extra":{"who":"","text":"丫鬟臨走又說：少奶奶記得，那年大夫是親自到錢莊後院來的。"}}]};
+    const nbFriend = (p) => !!p && p.status === 'closed' && GOOD3.includes(p.outcome) && !p.died && !p.malDied && !p.tutor && !p.wuchang
+        && !(p.results || []).some(r => ['worse', 'dim', 'blind'].includes(r.r));
+    const nbDeep = (p) => nbFriend(p) && ((p.callN || 0) > 0 || !!p.house || !!p.free);
+    const nbStar = (key) => NB.list.find(x => x.role === key);
+    function nbHelp(key) {
+        const fr = Object.values(P).filter(nbFriend);
+        if (!fr.length) return null;
+        const C = NB.crises[key], sx = nbStar(key), star = sx && nbFriend(P[sx.id]) && !(S.flags.nbDone || {})[sx.id] ? sx : null;
+        const fit = (p) => (C.jobs || []).some(j => new RegExp(NB.jobs[j]).test(p.c.type + p.c.name));
+        const used = new Set((S.flags.nbLog || []).map(s => s.split('|')[0]));          // 已經出來說過話的人排後面，讓不同的人輪流
+        const by = (a, b) => (used.has(a.id) - used.has(b.id)) || (careOf(b) - careOf(a));
+        const lead = star ? P[star.id] : (fr.filter(fit).sort(by)[0] || fr.slice().sort(by)[0]);
+        const score = fr.reduce((s, p) => s + (star && p.id === star.id ? 3 : (nbDeep(p) ? 2 : 1)), 0);
+        return { key, lead, star, score, fr };
+    }
+    const nbLine = (l, name) => { const t = l.text.split('{name}').join(name), w = (l.who || '').split('{name}').join(name); return w ? { who: w, text: t } : narr(t); };
+    function nbLines(h) {
+        const n = h.lead.c.name;
+        if (h.star) return h.star.lines.map(l => nbLine(l, n)).concat(h.star.extra && nbDeep(h.lead) ? [nbLine(h.star.extra, n)] : []);
+        const C = NB.crises[h.key];
+        return C.lines.map(l => nbLine(l, n)).concat(C.crowd && h.score >= 3 ? [nbLine(C.crowd, n)] : []);
+    }
+    /* 記下來：幫過忙的人家掛燈籠、札記、結局點名 */
+    function nbMark(id, key) {
+        const p = P[id]; if (p) p.nb = true;
+        (S.flags.nbLog = S.flags.nbLog || []).push(id + '|' + key);
+        const m = loadMeta(), k = id + '|' + key;
+        if (!m.nb.includes(k)) { m.nb.push(k); saveMeta(m); }
+    }
+    function nbUse(h) {
+        nbMark(h.lead.id, h.key);          // 只有出來說話的那位掛紅燈籠，其餘治好的照舊亮黃燈
+        if (h.star) (S.flags.nbDone = S.flags.nbDone || {})[h.star.id] = true;
+        S.dilLog.push(`街坊情　${NB.crises[h.key].name}（${h.lead.c.name}）`);
+    }
+    /* 專屬後續的效果（只寫遊戲裡已經有的東西） */
+    const NB_OWN = {
+        zhuang2: () => { if (isAmateur()) { addEnergy(6); return '精力 +6'; } S.flags.nbSedan = true; return '往後出診，精力只扣 3'; },
+        ma: () => { S.flags.nbTea = true; S.fame += 1; return '往後到茶樓，都聽得到明天誰要上門。聲望 +1'; },
+        doushen: () => { S.flags.nbMilk = S.ch; return '這一章每個門診日早上，精力 +2'; },
+        yizu: () => {
+            const k = !S.owned.bc && !bookLv('bc') ? 'bc' : (!S.owned.jg && !bookLv('jg') ? 'jg' : '');
+            if (!k) { addSpirit(5); return '這兩部書我都有了，還是一頁一頁揭開來讀。心神 +5'; }
+            S.owned[k] = true; return `是一部${BOOKS[k].name}。夜裡在書案就能讀`;
+        },
+        jiang: () => { S.hqBoost = Math.max(S.hqBoost || 0, BOOST_DAYS + 2); return `接下來 ${BOOST_DAYS + 2} 個門診日，藥材升一級`; },
+        bo: () => { S.fame += 2; return '聲望 +2'; },
+        youmi: () => { S.flags.nbRice = S.ch; return '這一章每天的生計少 1'; },
+        chengnai: () => { addSpirit(3); return '心神 +3'; }
+    };
+    /* 早上演一段（dayStart，人物線之後）。疫中只演送藥、看長凳；平常一天最多一段專屬後續 */
+    function nbNext() {
+        const F = S.flags, d = S.chDay, pl = S.plague;
+        F.nbDone = F.nbDone || {};
+        if (pl) {
+            if (!pl.nbHerb) { pl.nbHerb = true; const h = nbHelp('plagueHerb'); if (h) return () => nbHerb(h); }
+            if (d >= 2 && !pl.nbHand) { pl.nbHand = true; const h = nbHelp('plagueHand'); if (h) return () => nbHand(h); }
+            return null;
+        }
+        if (F.nbDay === S.day) return null;
+        for (const x of NB.list) {
+            const p = P[x.id];
+            if (F.nbDone[x.id] || !nbFriend(p)) continue;
+            const after = (p.closeCh !== undefined ? p.closeCh : (p.lastCh || 0)) < S.ch;
+            let alt = false;
+            if (x.role === 'own') { if (!after || d < (x.day || 1)) continue; }
+            else if (x.id === 'bo') { if (!(S.ch === 4 && d >= 2 && !F.court)) continue; alt = true; }
+            else if (x.id === 'youmi') { const late = (p.closeCh !== undefined ? p.closeCh : p.lastCh) >= 3 || !!(S.plagues || {}).wen; if (!(after && late)) continue; alt = true; }
+            else if (x.id === 'chengnai') { if (!(S.ch === 4 && d >= 3 && !F.nbPoor)) continue; alt = true; }
+            else continue;
+            F.nbDone[x.id] = true; F.nbDay = S.day;
+            const ls = (alt ? x.alt.lines : x.lines).map(l => nbLine(l, p.c.name)).concat(x.extra && nbDeep(p) ? [nbLine(x.extra, p.c.name)] : []);
+            const eff = NB_OWN[x.id]();
+            nbMark(x.id, 'own'); S.dilLog.push(`街坊情　${p.c.name}`); hud();
+            return () => story('街坊', p.c.name, ls.concat(narr(`（${eff}）`)), dayStart);
+        }
+        return null;
+    }
+    function nbHerb(h) {
+        const st = S.plague.stock, all = h.star || h.score >= 3;
+        const ks = all ? Object.keys(st) : Object.keys(st).sort((a, b) => st[a] - st[b]).slice(0, 2);
+        ks.forEach(k => { st[k] += 1; });
+        nbUse(h); hud();
+        story('街坊', h.lead.c.name, nbLines(h).concat(narr(`（${ks.join('、')}的存量各 +1）`)), dayStart);
+    }
+    function nbHand(h) {
+        const pl = S.plague; pl.nbCap = 1;
+        const more = [];
+        if (h.score >= 3) { pl.nbPot = 2; more.push('煮一鍋藥精力少 2'); }
+        if (h.star) { pl.nbFood = true; more.push('每天的生計減半'); }
+        nbUse(h); hud();
+        story('街坊', h.lead.c.name, nbLines(h).concat(narr(`（這場疫每天多細看 1 位新病人${more.length ? '，' + more.join('，') : ''}）`)), dayStart);
+    }
+    /* 後記點名：難關時來幫忙的人（最多三位） */
+    function nbEpilogue() {
+        const NAME = { court: '公堂上替我說話的', death: '退堂時塞給我饅頭的', plagueHerb: '疫裡送藥來的', plagueHand: '疫裡替我看長凳的', sick: '我病倒那天守在門口的', poor: '在門口放米的', book: '湊錢印書的' };
+        const seen = {}, out = [];
+        (S.flags.nbLog || []).forEach(s => { const [id, k] = s.split('|'); if (NAME[k] && P[id] && !seen[id] && out.length < 3) { seen[id] = true; out.push(NAME[k] + P[id].c.name); } });
+        return out.length ? [narr(`難關的時候來過的人，我都記著：${out.join('，')}。`)] : [];
+    }
     function peopleNext() {
         const F = S.flags, plg = S.plague && S.plague.key, d = S.chDay;
         const go = (big, sub, lines, bg) => () => story(big, sub, lines, dayStart, bg);
@@ -17335,6 +17489,15 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
                 { who: SHM, text: '哪天在城裡遇到他，替我看看他瘦了沒有。' }]); }
         if (!plg && S.ch === 1 && d >= 2 && !F.qinMet) { F.qinMet = true;          // 前一天沒去茶樓，就在這天早上遇見
             return go('茶樓', QIN, [narr('這天一早，我到茶樓買早點。')].concat(QIN_MEET)); }
+        /* 城外與採藥（2026-12-02 佑彥審過）：習醫章師父帶著上山採一次，當作教學 */
+        if (!plg && S.ch === 0 && d >= 2 && F.duMet && !F.caiR0) { F.caiR0 = true;
+            litHerbs(['柴胡', '黃芩']);
+            return go('採藥', SHM, [narr('這天門診之前，師父背起藥簍：「今天早一點關門，上山。」'),
+                narr('山坡上，師父蹲下來，撥開草叢，指著一株葉子細長的草。'), { who: SHM, text: '這是柴胡。要的是根。' },
+                { who: SHM, text: '春天、秋天挖。開花結子的時候，力氣都在上頭，根就不夠飽滿。' },
+                { who: SHM, text: '書上寫的藥，你要親手挖過一回，才知道它長在哪裡、什麼時候是它最好的時候。' },
+                narr('我們挖了半簍柴胡，又在向陽的坡上找到黃芩。下山的時候，師父說：往後自己開業了，有空就出城走走。'),
+                narr('（本草圖鑑點亮柴胡、黃芩。立業章起，上街可以出城採藥）')], 'bg-out-hill.webp'); }
         /* 小滿：立業章第二個門診日 */
         if (!plg && S.ch === 1 && d >= 2 && !S.app.met) return go('門口的孩子', APP, xmMeet());
         /* 寒疫第二天：小滿守火、師兄借藥 */
@@ -17450,7 +17613,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         V = null; hud();
         const text = `天還沒亮，${p.c.name}的家人就等在醫館門口：「他昨夜又重了些，下不了床。大夫，能不能走一趟？」`;
         const opts = [
-            { name: '走一趟', sub: '背起藥箱，跟他回去', hint: '精力 −8。他的信任 +8，回診照常', go: true,
+            { name: '走一趟', sub: S.flags.nbSedan ? '阿壯的轎子已經在門口' : '背起藥箱，跟他回去', hint: `精力 −${S.flags.nbSedan ? 3 : 8}。他的信任 +8，回診照常`, go: true,
               log: `我背起藥箱跟著他走。巷子很深，屋裡很暗，${p.c.name}躺在床上，看見我進門，眼睛亮了一下。` },
             { name: '請他們抬來', sub: '醫館裡東西齊全，請家人把人抬過來', hint: '他的信任 −8，信任不夠就不來了',
               log: '我說醫館裡東西齊全，請他們把人抬過來。家人愣了一下，低頭走了。' }];
@@ -17459,7 +17622,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         speak(narr(text));
         $$('#panel [data-d]').forEach(b => b.onclick = () => {
             const o = opts[+b.dataset.d];
-            if (o.go) { addEnergy(-8); p.trust = clamp(p.trust + 8); p.lost = false; p.house = true; }
+            if (o.go) { addEnergy(S.flags.nbSedan ? -3 : -8); p.trust = clamp(p.trust + 8); p.lost = false; p.house = true; }
             else { p.trust = clamp(p.trust - 8); if (p.trust < 40) p.lost = true; }
             S.dilLog.push(`出診　${p.c.name}（${o.name}）`);
             hud();
@@ -17475,6 +17638,8 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         if (S.debt > 0 && S.debtDays >= 7 && !S.flags.duCold) { S.flags.duCold = true; S.flags.duWasCold = true; S.hqBoost = 0; S.fame -= 2; return story('藥錢', DU, DEBT_COLD, dayStart); }
         const pn = peopleNext();          // 人物線（2026-11-30）
         if (pn) return pn();
+        const nn = nbNext();              // 街坊情（2026-12-02）
+        if (nn) return nn();
         if (!S.plague) {          // 疫中先顧眼前的病人，這些事留到疫後的第一天（2026-11-30）
         const ln = lifeNewsNext();          // 長期病人的消息：缺席、訃聞
         if (ln) return story(ln.big, ln.sub, ln.lines, dayStart);
@@ -17492,6 +17657,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         if (S.plague && plagueSick()) return;
         saveGame();
         S.news = [];
+        if (S.flags.nbMilk === S.ch && !S.plague && S.flags.nbMilkDay !== S.day) { S.flags.nbMilkDay = S.day; addEnergy(2); }      // 街坊情：竇嬸的豆漿
         const back = [];
         Object.values(P).filter(p => p.status === 'waiting' && p.due <= S.day).forEach(p => {
             const fat = p.kind === 'sh' && (p.results || []).slice(-1).find(r => r.fatal);
@@ -17592,7 +17758,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         $('#next').onclick = V.tutor ? tutorReturn : nextPatient;
     }
     function closeCase(outcome) {
-        V.status = 'closed'; V.outcome = outcome;
+        V.status = 'closed'; V.outcome = outcome; V.closeCh = S.ch;          // closeCh：街坊情看哪一章治好的
         V.spiritUsed += Math.max(0, V.spiritStart - S.spirit);
         /* 治好了長得多，沒治好也有所得：把它記下來就是學到 */
         const sk = GOOD3.includes(outcome) ? (V.round === 1 ? 3 : 2) : 1;
@@ -18015,18 +18181,23 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         const pid = (S.flags.malQ || []).slice(-1)[0];
         const name = P[pid] ? P[pid].c.name : '一位病人';
         S.flags.court = true; S.flags.malQ = [];
-        S.money = Math.max(0, S.money - 20); S.fame -= 8; addSpirit(-10); addSkill(2);
+        /* 街坊情（2026-12-02）：治好過的病人在判決前替我說話。分數 1 到 2 少四分之一，3 以上或專屬的伯高減半 */
+        const h = nbHelp('court'), cut = !h ? 0 : (h.star || h.score >= 3 ? 2 : 1);
+        const mon = [20, 15, 10][cut], fam = [8, 6, 4][cut], spi = [10, 8, 5][cut], silver = ['二十', '十五', '十'][cut];
+        if (h) nbUse(h);
+        S.money = Math.max(0, S.money - mon); S.fame -= fam; addSpirit(-spi); addSkill(2);
         S.dilLog.push('公堂');
         hud();
         const blamed = (S.flags.blame || 0) > 0;
-        story('公堂', '賠銀二十兩，醫館停業半個月', [
+        story('公堂', `賠銀${silver}兩，醫館停業半個月`, [
             { text: '一大早，縣衙的差役敲開了診間的門。' },
             { text: `${name}的家人遞了狀子，告我誤治傷人。` },
             { text: '公堂上，縣太爺翻著我的病歷簿，一頁一頁問：這一帖是怎麼開的？為什麼這樣開？' },
             { text: blamed ? '問到那幾位我推說病人不忌口的，我答不上來。堂下有人冷笑了一聲。' : '有的我答得出來，有的答不出來。' },
-            { text: '判下來：賠銀二十兩，醫館停業半個月。' },
+            ...(h ? nbLines(h) : []),
+            { text: `判下來：賠銀${silver}兩，醫館停業半個月。` },
             { text: '那半個月，我把師父給的書從頭再讀了一遍。常常讀到深夜，讀到自己開錯的那一頁。' },
-            { text: '（金錢 −20　聲望 −8　心神 −10　醫術 +2）' }
+            { text: `（金錢 −${mon}　聲望 −${fam}　心神 −${spi}　醫術 +2）` }
         ], dayStart, MAL_ART.court || undefined);
     }
     /* 醫死人（2026-11-26，佑彥：照順序做；文字是 Claude 起草）：只有危重的外感證會走到這一步。why 是那一夜的樣子，一句話 */
@@ -18063,7 +18234,9 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         const p = P[pid], name = p ? p.c.name : '一位病人';
         if (p) p.died = true;
         S.flags.court = true; S.flags.deathN = (S.flags.deathN || 0) + 1;
-        S.money = Math.max(0, S.money - 30); S.fame -= 12; addSpirit(-15); addSkill(2);
+        const h = nbHelp('death');          // 街坊情：處罰照判，只減心神
+        if (h) nbUse(h);
+        S.money = Math.max(0, S.money - 30); S.fame -= 12; addSpirit(h ? -8 : -15); addSkill(2);
         S.dilLog.push(`公堂（${name}過世）`);
         hud();
         const blamed = (S.flags.blame || 0) > 0;
@@ -18076,8 +18249,9 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
             { text: `公堂上，縣太爺把我的病歷簿翻到${name}那一頁，問我：這幾帖方子，是怎麼開的？` },
             { text: blamed ? '他又翻到我推說病人不忌口的那幾頁，看了我很久，沒有再問。' : '我一句一句答。答得出來的，都是我錯在哪裡。' },
             { text: '判下來：賠銀三十兩，醫館停業一個月。堂下有人在哭，我沒有抬頭。' },
+            ...(h ? nbLines(h) : []),
             { text: '那一個月，我每天早上把那一頁病歷再讀一遍。讀到後來，閉上眼也看得見那幾張方子。' },
-            { text: '（金錢 −30　聲望 −12　心神 −15　醫術 +2）' }
+            { text: `（金錢 −30　聲望 −12　心神 −${h ? 8 : 15}　醫術 +2）` }
         ], dayStart, MAL_ART.court || undefined);
     }
     /* 無常（2026-11-29，佑彥：增加病已好轉卻因意外過世的劇情；文字是 Claude 起草）。
@@ -18135,14 +18309,15 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
     const MORN_POS = { open: [91, 40], cabinet: [72, 30], dry: [74, 51], drill: [30, 54], prep: [50, 43] };
     /* 第二期（2026-11-22）：上街換成城南地圖 bg-map.webp。店的位置在 MAP_POS；民宅在 HOUSE_POS，病人依上門的先後分到一戶（超過就輪回第一戶）。
        治療中的病人，家門口標名字，點了去探望；治好的病人，家門口亮一盞燈 */
-    const MAP_POS = { home: [51, 50], tea: [13, 36], book: [48, 29], du: [84, 39], give: [85, 18], kin: [20, 62] };
+    const MAP_POS = { home: [51, 50], tea: [13, 36], book: [48, 29], du: [84, 39], give: [85, 18], kin: [20, 62], out: [54.5, 15] };          // out：城門（2026-12-02 城外與採藥）
     const HOUSE_POS = [[32, 50], [83, 60], [16, 21], [63, 20], [41, 44], [93, 53], [30, 26], [69, 25], [30, 37], [94, 70], [39, 20], [61, 32]];      // 排成前後兩戶離得遠，同時治療中的幾位名字才不會疊在一起
     const houseOf = (id) => Object.keys(P).indexOf(id) % HOUSE_POS.length;
     const HERB_PRICE0 = 8, REGULAR_AT = 3;
     const herbPrice = () => (S.flags.duRegular ? 6 : HERB_PRICE0);
     /* 今晚要付的生計（和 dayEnd 的算法一樣）。上街花錢會讓今晚付不出來時，說明裡先提醒（2026-11-22 自動試玩發現業餘、入門常在茶樓、書肆把錢花光） */
     /* 2026-11-29 第一期打磨：業餘難度每天生計少 1（試玩常見業餘錢剩個位數） */
-    const livingCost = () => Math.max(0,(LIVING[S.ch] || 0) - (isAmateur() && S.ch ? 1 : 0)) + (S.app.on && !S.app.done ? 1 : 0) + (S.flags.duSupply ? HQ_COST[herbQ()] : 0);
+    const nbCost = (c) => (S.plague && S.plague.nbFood ? Math.ceil(c / 2) : (S.flags.nbRice === S.ch && !S.plague ? Math.max(0, c - 1) : c));          // 街坊情
+    const livingCost = () => nbCost(Math.max(0,(LIVING[S.ch] || 0) - (isAmateur() && S.ch ? 1 : 0)) + (S.app.on && !S.app.done ? 1 : 0) + (S.flags.duSupply ? HQ_COST[herbQ()] : 0));
     const HERB_PRICE = 8, BOOK_PRICE = 12, IDLE_PRICE = 3, TEA_PRICE = 2, DEBT_MAX = 24, BOOST_DAYS = 3;
     const DEBT_WARN = [narr('一早，杜掌櫃的夥計送藥來，順手遞上一張帳單。'),
         { who: DU, text: '帳先記著，不急。不過做藥材生意的，月底也得跟山裡的藥農結帳。' },
@@ -18528,6 +18703,99 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         };
         spotShow(acts, doAct, { img: 'bg-day.webp', pos: MORN_POS, phase: 'morning', lead: `開門前可以先做一件事，或直接開門。精力 ${S.energy}　心神 ${S.spirit}　金錢 ${S.money}` });
     }
+    /* 城外與採藥（2026-12-02 佑彥審過 審稿/3-已審存檔/城外與採藥（草稿）.html：照規劃做；同日要義莊一起做）。資料 內容/城外採藥草稿.json。
+       城南地圖的城門 → 城外地圖 bg-out.webp：山徑、河灘、對岸田野採藥，義莊上香。出城算上街的那一件事，立業章起。
+       採不採得到看本草讀到幾重（0/1/2/3 重 50/70/85/95%，業餘必中），本草二重起一次 2 味；採到點亮圖鑑，往後 BOOST_DAYS 個門診日藥材升一級；
+       道地改成本草三重而且採過藥的那幾天（pickedNow）。街坊水仙過河不收船錢，街坊阿江山徑多 1 味 */
+    const OUT = {"places":[{"key":"shan","name":"山徑","desc":"出城往西，順著砍柴人的小路上山。松林底下、向陽的山坡，藥最多。","arrive":"山路越走越窄。松針鋪了一地，踩下去沒有聲音。"},{"key":"he","name":"河灘","desc":"城牆外的河灘與淺水沼澤。水邊的藥，多半要彎腰、捲褲腳。","arrive":"河灘上的沙還是濕的。蘆葦後面，有一片淺水。"},{"key":"tian","name":"對岸田野","desc":"從渡口搭船過河，對岸是村子和田埂。田邊、籬笆下、果園裡都找得到藥。","arrive":"艄公把船撐到對岸。田埂上有人在割稻，狗遠遠地叫了兩聲。"}],"herbs":[{"id":"chaihu","place":"shan","part":"根","when":"春、秋","look":"葉子細長像竹葉，秋天開小黃花。挖出來的根是褐色的。"},{"id":"huangqin","place":"shan","part":"根","when":"春、秋","look":"向陽的山坡上，開藍紫色的花。根折斷是黃的，放久了會轉綠。"},{"id":"gegen","place":"shan","part":"塊根","when":"秋、冬","look":"藤蔓爬滿了半面山坡。根又粗又長，切開來全是粉和筋。"},{"id":"jiegengh","place":"shan","part":"根","when":"春、秋","look":"開藍紫色的鐘形花。根折斷會流出白色的汁。"},{"id":"fuling","place":"shan","part":"菌核","when":"夏末到秋","look":"老松樹的根旁，土裂開一道縫。往下挖，是一塊一塊黑褐色、像紅薯的東西。"},{"id":"suanzaoren","place":"shan","part":"種子","when":"秋末","look":"多刺的矮叢，結紅褐色的小果，咬一口是酸的。要的是果核裡的仁。"},{"id":"shanzhuyu","place":"shan","part":"果肉","when":"秋末冬初","look":"果子紅得像小棗。要把核去掉，只留果肉。"},{"id":"zhizi","place":"shan","part":"果實","when":"秋","look":"果子上有幾道直稜，熟了是紅黃色的。"},{"id":"wuzhuyu","place":"shan","part":"將熟的果實","when":"秋","look":"小果一簇一簇的，還沒裂開就要採。湊近一聞，辛得嗆鼻。"},{"id":"baitouweng","place":"shan","part":"根","when":"春、秋","look":"結果以後，滿頭白色的長毛，風一吹，像老人家的白頭。"},{"id":"xuanfuhua","place":"shan","part":"花","when":"夏、秋","look":"山路邊一叢叢黃色的小花，像小號的菊花。"},{"id":"zexie","place":"he","part":"塊莖","when":"冬","look":"淺水裡長著葉子像湯匙的草。冬天葉子枯了，往泥裡摸，是圓圓的塊莖。"},{"id":"yinchen","place":"he","part":"嫩苗","when":"春","look":"河岸沙地上灰白色、軟綿綿的嫩苗。老人家說：三月茵陳四月蒿，過了時節就沒用了。"},{"id":"dengxin","place":"he","part":"莖髓","when":"夏末到秋","look":"水邊一叢叢細細圓圓的莖。剝開來，裡面是白色鬆軟的髓。"},{"id":"zhuyeh","place":"he","part":"葉","when":"四季","look":"河邊的竹林。挑青翠的嫩葉摘。"},{"id":"bohe","place":"he","part":"莖葉","when":"夏、秋","look":"方方的莖，葉子一揉，手上一股涼香。"},{"id":"muzei","place":"he","part":"莖","when":"夏、秋","look":"莖是空心的，一節一節，摸起來粗粗的。木匠拿它來磨木頭。"},{"id":"banxia","place":"tian","part":"塊莖","when":"夏、秋","look":"田邊一根莖頂著三片葉子。挖出來的小塊莖生的麻嘴，要炮製過才能入藥。"},{"id":"xiebai","place":"tian","part":"鱗莖","when":"夏、秋","look":"長得像小蒜，葉子細細的、中空，拔起來一股蒜味。"},{"id":"gualoushi","place":"tian","part":"果實","when":"秋","look":"籬笆上的藤，掛著一個個黃熟的圓果。"},{"id":"gualougen","place":"tian","part":"根","when":"秋、冬","look":"同一株栝蔞，往下挖。根又粗又白，磨出來的粉叫天花粉。"},{"id":"maidong","place":"tian","part":"塊根","when":"夏","look":"細長的葉子長成一叢。根上結著一顆顆紡錘形的小塊。"},{"id":"shengdi","place":"tian","part":"塊根","when":"秋","look":"葉子貼著地長，開紫紅色的筒狀花。根鮮的時候是黃的，一掐就出汁。"},{"id":"taoren","place":"tian","part":"種仁","when":"夏末","look":"果園裡熟落的桃子，敲開硬核，取裡面的仁。"},{"id":"xingren","place":"tian","part":"種仁","when":"夏","look":"杏子熟了，取核裡的仁。苦的那一種才入藥，不能多吃。"},{"id":"juemingzi","place":"tian","part":"種子","when":"秋","look":"細長的豆莢，種子是菱方形的，綠褐色，發亮。"},{"id":"qingxiangzi","place":"tian","part":"種子","when":"秋","look":"穗子像雞冠花。抖一抖，掉下來的是黑亮扁圓的小種子。"}]};
+    const OUT_POS = { back: [55, 66], shan: [14, 24], he: [23, 50], tian: [74, 28], yz: [91, 11] };          // 照 bg-out.webp 量的：城門、石階山路、河灘蘆葦、對岸田埂、荒坡上的義莊
+    SPOT_PLACE.out = '城外';
+    const pickedNow = () => S.flags.picked !== undefined && S.day - S.flags.picked < BOOST_DAYS;
+    const outFare = () => (nbFriend(P.shuixian) ? 0 : 2);
+    const outRate = () => (isAmateur() ? 1 : [0.5, 0.7, 0.85, 0.95][Math.min(3, bookLv('bc'))]);
+    const yzDead = () => Object.values(P).filter(p => (p.malDied || p.wuchang || p.plagueDied) && !p.yz && !p.tutor);
+    function outMap() {
+        V = null; hud();
+        const fare = outFare(), dead = yzDead(), rate = Math.round(outRate() * 100), n = bookLv('bc') >= 2 ? 2 : 1;
+        const cost = { shan: '精力 −6', he: '精力 −4', tian: `精力 −4，船錢 ${fare}${fare ? '' : '（水仙不收）'}` };
+        const acts = [
+            { a: 'back', name: '回城', sub: '不出城了，回城南街上' },
+            ...OUT.places.map(p => ({ a: p.key, name: p.name, off: S.energy < 8 || (p.key === 'tian' && S.money < fare),
+                sub: `${p.desc}${cost[p.key]}。這次採到的機會約 ${rate}%，採到 ${n + (p.key === 'shan' && nbFriend(P.jiang) ? 1 : 0)} 味${p.key === 'shan' && nbFriend(P.jiang) ? '（阿江說過哪一面坡的藥好）' : ''}` })),
+            { a: 'yz', name: '義莊', cur: dead.length > 0, sub: `城外荒坡上的義莊，停放待葬的靈柩。精力 −2。${dead.length ? `${dead[0].c.name}停在那裡。` : '去走一趟，上一炷香。'}` }
+        ];
+        const doAct = (a) => {
+            if (a === 'back') return street();
+            if (a === 'yz') return yzVisit();
+            return outPick(a);
+        };
+        speak(narr('出了城門，土路分成三條：一條上山，一條往河邊，一條通到渡口。遠處的荒坡上，是義莊。'));
+        spotShow(acts, doAct, { img: 'bg-out.webp', pos: OUT_POS, phase: 'out', lead: `出城做一件事就回醫館。本草${bookLv('bc') ? CN[bookLv('bc')] + '重' : '還沒讀'}　精力 ${S.energy}　金錢 ${S.money}` });
+    }
+    function outPick(k) {
+        const pl = OUT.places.find(p => p.key === k), lv = bookLv('bc');
+        addEnergy(k === 'shan' ? -6 : -4);
+        if (k === 'tian') S.money -= outFare();
+        const lit = loadMeta().herbs || [];
+        const n = (lv >= 2 ? 2 : 1) + (k === 'shan' && nbFriend(P.jiang) ? 1 : 0);
+        const pool = OUT.herbs.filter(h => h.place === k).sort(() => Math.random() - 0.5)
+            .sort((a, b) => lit.includes(a.id) - lit.includes(b.id));          // 圖鑑還沒點亮的優先
+        const got = Math.random() < outRate() ? pool.slice(0, n) : [];
+        hud();
+        const img = k === 'shan' ? 'bg-out-hill.webp' : 'bg-out-river.webp';
+        setBg(img);
+        if (!got.length) {
+            S.dilLog.push(`採藥　${pl.name}（空手）`);
+            return freeAction(`${pl.arrive}我在${pl.name}找了一個下午，認得出來的藥，不是太嫩，就是已經被人挖走了。藥簍空著背回來。`);
+        }
+        const names = got.map(h => SH.HERBS[h.id].name);
+        litHerbs(names);
+        S.flags.picked = S.day; S.hqBoost = Math.max(S.hqBoost || 0, BOOST_DAYS); S.flags.pickN = (S.flags.pickN || 0) + 1;
+        S.dilLog.push(`採藥　${pl.name}（${names.join('、')}）`);
+        const dao = lv >= 3;
+        $('#night').classList.add('hidden');
+        panel(`<div class="shopimg" style="background-image:url('${ART}${img}')"></div><h3>採藥　${pl.name} <span>採到 ${got.length} 味</span></h3><div class="small dim">${pl.arrive}</div>
+            ${got.map(h => `<div class="pickcard"><img src="${ART}hb-${h.id}.webp" alt=""><div><b class="name">${SH.HERBS[h.id].name}</b>　<span class="small dim">用${h.part}，${h.when}採</span><br><span class="small">${h.look}</span></div></div>`).join('')}
+            <div class="small hint" style="margin-top:6px">曬乾收進藥櫃。往後 ${BOOST_DAYS} 個門診日，藥材升一級${dao ? '，用的是自己採的道地藥材' : ''}。本草圖鑑點亮。</div>
+            <div class="foot"><button class="btn go px" id="next">背著藥簍回城</button></div>`);
+        $('#pt-name').textContent = pl.name;
+        speak([narr(pl.arrive)].concat(got.map(h => narr(`${SH.HERBS[h.id].name}：${h.look}`))));
+        $('#next').onclick = () => freeAction(`我在${pl.name}採到${names.join('、')}，曬乾收進藥櫃。`);
+    }
+    /* 義莊：這一局過世的病人（醫死、無常、疫中沒等到）停在這裡，一位一位去上香；沒有的話，就是去走一趟。看守是義莊老殷（治好過他才叫得出名字） */
+    function yzVisit() {
+        addEnergy(-2);
+        const d = yzDead()[0], keeper = nbFriend(P.yin) ? '老殷' : '看守的老人', n = d && d.c.name;
+        let ls, eff;
+        if (!d && !S.flags.yzSeen) {
+            S.flags.yzSeen = true;
+            ls = [narr('義莊在城外的荒坡上。白牆黑瓦，門口兩棵枯樹。'), narr(`${keeper}坐在門檻上抽旱煙，看見我，站了起來。`),
+                { who: keeper, text: '大夫來這裡做什麼？這裡的人，都看不了病了。' },
+                narr('我說，來看看。往後我的病人裡，總會有人走到這裡來。我想先知道這條路是什麼樣子。'),
+                narr(`${keeper}點點頭，替我推開堂屋的門。供桌上的燈，一年到頭沒有熄過。`)];
+            eff = addPeace(1); eff = '修為 +1' + (eff ? '　' + eff : '');
+        } else if (!d) {
+            ls = [narr('我在供桌前坐了一會。'), narr(`${keeper}添了一回燈油，沒有說話。`)];
+            addSpirit(3); eff = '心神 +3';
+        } else if (d.malDied) {
+            ls = [narr(`${n}的靈柩停在堂屋最裡面。家人說，要等選好日子，再運回老家。`), narr('我在供桌前點了一炷香。香燒完了，又點一炷。'),
+                narr('我沒有說對不起。這三個字太輕了。'), narr('我把那一頁病歷在心裡又讀了一遍，讀到開錯的那一帖，停了很久。'),
+                { who: keeper, text: '我在這裡看守了二十年。來給自己的病人上香的大夫，你是頭一個。' }];
+            const pk = addPeace(2); addSpirit(-2); eff = '修為 +2　心神 −2' + (pk ? '　' + pk : '');
+        } else if (d.plagueDied) {
+            ls = [narr('疫裡走的人太多，棺木從堂屋一直排到院子裡。'), narr(`${keeper}說，${n}那天在醫館的長凳上等了一夜。`),
+                narr(`我把${n}的名字寫在一張紙上，壓在香爐底下。那一天，我要是多看一位就好了。`),
+                narr('這樣的念頭，想多了會壓垮人。我上完香，把它也留在了義莊。')];
+            const pk = addPeace(1); addSpirit(1); eff = '修為 +1　心神 +1' + (pk ? '　' + pk : '');
+        } else {
+            ls = [narr(`${n}停在義莊，等家人來接。`), narr(`病是治好了的。我在供桌前上了一炷香，跟${n}說：你走的時候，身上是不痛的。`),
+                narr('回城的路上，風很大。病是我醫的，命不是。這句話，我得一說再說，才說得服自己。')];
+            const pk = addPeace(2); addSpirit(2); eff = '修為 +2　心神 +2' + (pk ? '　' + pk : '');
+        }
+        if (d) { d.yz = true; S.dilLog.push(`義莊　${n}`); } else S.dilLog.push('義莊');
+        hud();
+        story('義莊', d ? n : '城外荒坡', ls.concat(narr(`（${eff}）`)), () => freeAction(d ? `我到義莊替${n}上了一炷香。` : '我到義莊走了一趟。'), 'bg-out-yz.webp');
+    }
     function street() {
         V = null; hud();
         const waiting = Object.values(P).filter(p => p.status === 'waiting');
@@ -18541,15 +18809,17 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
                 sub: `${p.c.name}的家。治療中，信任 ${Math.round(p.trust)}${p.lost ? '；他已經不打算再來了' : ''}。去探望：精力 −4，信任 +8` };
         });
         const lit = new Set(Object.keys(P).filter(k => P[k].status === 'closed' && GOOD3.includes(P[k].outcome)).map(houseOf));
-        const lamps = [...lit].map(h => `<span class="lamp" style="left:${HOUSE_POS[h][0]}%;top:${HOUSE_POS[h][1]}%" title="治好的病人家"></span>`).join('');
+        const red = new Set(Object.keys(P).filter(k => P[k].nb).map(houseOf));          // 街坊情：演過、幫過忙的人家掛紅燈籠
+        const lamps = [...lit].map(h => `<span class="lamp${red.has(h) ? ' nb' : ''}" style="left:${HOUSE_POS[h][0]}%;top:${HOUSE_POS[h][1]}%" title="${red.has(h) ? '記得我的街坊' : '治好的病人家'}"></span>`).join('');
         const acts = [
             { a: 'home', name: '回醫館', sub: '不逛了，直接回醫館' },
             ...visits,
             ...(waiting.length ? [] : [{ a: 'kin', name: `看${kin().who}`, sub: `沒有治療中的病人。去看看${kin().who}。精力 −2，心神 +8，修為 +1` }]),
-            { a: 'tea', name: '茶樓', sub: `喝一壺茶，聽街坊說話。金錢 −${TEA_PRICE}，心神 +4${isEasy() ? '。也許聽得到明天誰要上門' : ''}${short(TEA_PRICE)}` },
+            { a: 'tea', name: '茶樓', sub: `喝一壺茶，聽街坊說話。金錢 −${TEA_PRICE}，心神 +4${isEasy() || S.flags.nbTea ? '。也許聽得到明天誰要上門' : ''}${short(TEA_PRICE)}` },
             { a: 'book', name: '書肆', cur: books.length > 0 && S.money >= BOOK_PRICE, sub: books.length ? `有${books.map(k => BOOKS[k].name).join('、')}，買了夜裡就能讀（${BOOK_PRICE}）；也有閒書${short(BOOK_PRICE)}` : `買閒書（${IDLE_PRICE}），夜裡翻幾頁，讓腦子歇一歇${short(IDLE_PRICE)}` },
             { a: 'du', name: '藥行', off: !S.flags.duMet, sub: !S.flags.duMet ? '還不認識藥行的掌櫃' : `杜家藥行。上等藥材一包 ${herbPrice()}，往後三個門診日藥材升一級；錢不夠可以賒帳；也可以向杜掌櫃請教藥材${S.debt ? `。現在欠 ${S.debt}` : ''}` },
-            { a: 'give', name: '施藥', off: S.money < 15, sub: S.money >= 15 ? `拿出金錢 15，替城牆根下付不起藥錢的人抓藥。聲望 +3，修為 +2${short(15)}` : '需金錢 15：手頭不寬裕' }
+            { a: 'give', name: '施藥', off: S.money < 15, sub: S.money >= 15 ? `拿出金錢 15，替城牆根下付不起藥錢的人抓藥。聲望 +3，修為 +2${short(15)}` : '需金錢 15：手頭不寬裕' },
+            { a: 'out', name: '出城', off: S.ch < 1, sub: S.ch < 1 ? '跟著師父的這幾年，還輪不到自己出城採藥' : '出城門到山徑、河灘、對岸田野採藥，或到義莊上一炷香。採到的藥點亮本草圖鑑，往後幾個門診日藥材升一級' }
         ];
         speak(narr((S.ch === 0 ? '看完了診，師父讓我上街走走。' : '看完了診，我鎖上診間的門，到街上走走。') + (lit.size ? `城南有 ${lit.size} 戶人家，門口的燈是為我點的。` : '')));
         const doAct = (a) => {
@@ -18565,6 +18835,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
             if (a === 'tea') return teaHouse();
             if (a === 'book') return bookShop();
             if (a === 'du') return duShop();
+            if (a === 'out') return outMap();
         };
         spotShow(acts, doAct, { img: 'bg-map.webp', pos, phase: 'street', deco: lamps, lead: `上街可以做一件事，或直接回醫館。金錢 ${S.money}${need ? `（今晚生計 ${need}）` : ''}${S.debt ? `　欠杜掌櫃 ${S.debt}` : ''}　精力 ${S.energy}　心神 ${S.spirit}` });
     }
@@ -18588,11 +18859,11 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
     }
     function duShop() {
         const HERB_PRICE = herbPrice();
-        const cold = !!S.flags.duCold, top = herbQ() >= 3, can = S.money >= HERB_PRICE, credit = !can && S.debt + HERB_PRICE <= DEBT_MAX;
+        const cold = !!S.flags.duCold, top = herbQ() >= 2 || herbQNow() >= 3, can = S.money >= HERB_PRICE, credit = !can && S.debt + HERB_PRICE <= DEBT_MAX;
         const lit = loadMeta().herbs || [], unlit = Object.keys(SH.HERBS).filter(k => !lit.includes(SH.HERBS[k].name) && !lit.includes(k));
         const asked = !!(S.today && S.today.askDu), hk = unlit[0], hb = hk && SH.HERBS[hk];
         const buyDesc = cold ? '杜掌櫃說，帳清了再給上等的。'
-            : top ? '我用的已經是道地藥材，不必再買。'
+            : top ? (herbQNow() >= 3 ? '我用的已經是道地藥材，不必再買。' : '我用的已經是上等藥材。杜掌櫃說：再好的，要道地的，你得自己出城去採。')
             : can ? `金錢 −${HERB_PRICE}。往後三個門診日，藥材從${HQ[herbQ()]}等升一級，方證相應時病去得更乾淨。${S.money - HERB_PRICE < livingCost() ? `<b class="down">買了就付不出今晚的生計（${livingCost()}）</b>` : ''}`
             : credit ? `手頭不夠，先記在帳上（欠 ${S.debt} 變成 ${S.debt + HERB_PRICE}）。往後三個門診日藥材升一級。欠久了，杜掌櫃會記在心上。`
             : `已經欠了 ${S.debt}，杜掌櫃不肯再賒。`;
@@ -18642,7 +18913,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         if (paid && !free) S.money -= TEA_PRICE;
         addSpirit(paid ? 4 : 2); hud();
         const said = [];
-        if (isEasy()) {
+        if (isEasy() || S.flags.nbTea) {          // 街坊情：老馬交代過跑堂
             (S.arr[S.chDay + 1] || []).forEach(id => { const c = caseById(id); if (c && !P[id]) said.push(`隔壁桌說起：「${c.intro.split('。')[0]}。」聽說明天要來看。`); });
             Object.values(P).filter(p => p.status === 'waiting' && !p.lost && p.due <= S.day + 1).slice(0, 2).forEach(p => said.push(`${p.c.name}的鄰居說，他明天會來回診。`));
         }
@@ -18930,12 +19201,25 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         const notes = [], perks = [perk];
         /* 生計：每個門診日結束時支出。付不出來就傷身耗神，連續幾天便撐不下去 */
         const herb = S.flags.duSupply ? HQ_COST[herbQ()] : 0;          // 杜掌櫃的藥錢
-        const cost = LIVING[S.ch] + (S.app.on && !S.app.done ? 1 : 0) + herb;
-        if (!cost) { S.poor = 0; notes.push('<span class="hint">吃住都在師父家，不必張羅生計。</span>'); }
-        else if (S.money >= cost) { S.money -= cost; S.poor = 0; notes.push(`<span class="hint">生計支出 ${cost}${herb ? `（含藥錢 ${herb}）` : ''}，餘 ${S.money}。</span>`); }
+        const cost0 = LIVING[S.ch] + (S.app.on && !S.app.done ? 1 : 0) + herb;
+        const cost = nbCost(cost0);           // 街坊情：疫中阿尤煮粥減半、米鋪送米少 1
+        const said = [];
+        if (!cost0) { S.poor = 0; notes.push('<span class="hint">吃住都在師父家，不必張羅生計。</span>'); }
+        else if (S.flags.nbFed > 0) { S.flags.nbFed--; S.poor = 0; notes.push('<span class="hint">門口又放了米和菜。今天不必張羅生計。</span>'); }
+        else if (S.money >= cost) { S.money -= cost; S.poor = 0; notes.push(`<span class="hint">生計支出 ${cost}${herb ? `（含藥錢 ${herb}）` : ''}${cost < cost0 ? '（街坊幫襯）' : ''}，餘 ${S.money}。</span>`); }
         else {
-            S.money = 0; S.poor++; addEnergy(-8); addSpirit(-5);
-            notes.push(`<span class="down">【入不敷出】付不出今天的生計，三餐不繼。精力 −8，心神 −5。${S.poor < POOR_LIMIT ? `已連續 ${S.poor} 天，再 ${POOR_LIMIT - S.poor} 天便無以為繼。` : ''}</span>`);
+            S.money = 0;
+            /* 街坊情（2026-12-02）：第一次入不敷出的那天晚上，治好過的病人在門口放米菜；程少奶奶送銀票 */
+            const h = !S.flags.nbPoor && nbHelp('poor');
+            if (h) {
+                S.flags.nbPoor = true; nbUse(h);
+                if (h.star) S.money += 20; else if (h.score >= 3) S.flags.nbFed = 1;
+                said.push(...nbLines(h));
+                notes.push(`<span class="up">【街坊】付不出今天的生計，可是今晚不算入不敷出。${h.star ? '金錢 +20，不必還。' : (h.score >= 3 ? '明天的生計也有著落。' : '')}</span>`);
+            } else {
+                S.poor++; addEnergy(-8); addSpirit(-5);
+                notes.push(`<span class="down">【入不敷出】付不出今天的生計，三餐不繼。精力 −8，心神 −5。${S.poor < POOR_LIMIT ? `已連續 ${S.poor} 天，再 ${POOR_LIMIT - S.poor} 天便無以為繼。` : ''}</span>`);
+            }
         }
         if (S.money > 100) { addSpirit(-2); notes.push('<span class="down">【守財焦慮】看著滿起來的錢箱，我開始擔憂失去。心神 −2。</span>'); }
         /* 既濟／未濟：看的是今天收工時的身心 */
@@ -18956,7 +19240,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
             <div class="small" style="margin-top:6px">${notes.join('<br>')}</div>
             <div class="small hint" style="margin-top:6px">夜裡歇息，精力 +${8 + (meri('spst') ? 3 : 0)}，心神 +5。治療中的病人還有 ${open} 位。</div>
             <div class="foot"><button class="btn go px" id="next">${broke ? '撐不下去了' : '天亮了'}</button></div>`);
-        speak(narr(text));
+        speak([narr(text)].concat(said));
         $('#next').onclick = () => {
             if (broke) return ending('poverty');
             const go = () => { S.day++; S.chDay++; dayStart(); };
@@ -19080,7 +19364,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
             narr('我又託人捎話去師父的舊居。回來的還是那一句：好多了，別來。'),
             narr('我便沒有去。')] };
     const PLG_ID = (id) => Object.values(PLAGUE).some(g => g.ids.includes(id));
-    const plgCap = () => (isAmateur() ? 3 : 2);          // 一天細看幾位新病人
+    const plgCap = () => (isAmateur() ? 3 : 2) + (S.plague && S.plague.nbCap ? 1 : 0);          // 一天細看幾位新病人；街坊來看長凳，多看 1 位
     function plagueDue() {
         return Object.keys(PLAGUE).find(k => PLAGUE[k].ch === S.ch && !(S.plagues || {})[k] && PLAGUE[k].ids.every(id => caseById(id)));
     }
@@ -19097,7 +19381,8 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
     }
     /* 昨天沒輪到的新病人：再等一天。危重的等過一夜更重，等過兩夜就走了；其他人信任往下掉，掉太多就去別處求醫 */
     function plagueLeft() {
-        const keep = [];
+        const keep = [], guard = S.plague.nbGuard;
+        S.plague.nbGuard = false;
         Object.values(P).filter(p => p.plague && p.status === 'new').forEach(p => {
             p.waitN = (p.waitN || 0) + 1;
             const grave = GRAVE[p.c.pattern] && !isAmateur();
@@ -19106,7 +19391,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
                 S.news.push(`${p.c.name}沒有等到我。昨夜，家人把人抬回去了。`);
                 return;
             }
-            p.trust = clamp(p.trust - 8);
+            if (!guard) p.trust = clamp(p.trust - 8);
             if (!grave && p.trust < 25) { p.status = 'lost'; p.outcome = '沒有回診'; metaCase(p); S.news.push(`${p.c.name}等不下去，到別處求醫了。`); return; }
             if (grave) S.news.push(`${p.c.name}在長凳上等了一夜，更重了。`);
             keep.push(p);
@@ -19118,8 +19403,11 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         if (isAmateur() || S.plague.sick || S.over - S.plague.over0 < 2) return false;
         S.plague.sick = true;
         (S.arr[S.chDay] || []).forEach(id => { if (!P[id]) { P[id] = mk(id); P[id].plague = S.plague.key; } });
+        const h = nbHelp('sick');          // 街坊情：有人守在門口，等著的病人這一次不扣信任
+        if (h) { nbUse(h); S.plague.nbGuard = true; }
         story('染疫', '我病倒了一天', [narr('那天早上，我起不來了。額頭燙手，渾身的骨頭像被拆開又裝回去。'),
-            narr('門外的長凳坐滿了人。我隔著門板，聽見有人在咳，有人在哭。'), narr('那一天，醫館的門沒有開。')],
+            narr('門外的長凳坐滿了人。我隔著門板，聽見有人在咳，有人在哭。'), narr('那一天，醫館的門沒有開。')]
+            .concat(h ? nbLines(h).concat(narr('（等著的病人，這一次不扣信任）')) : []),
             () => { addEnergy(20); addSpirit(-5); S.day++; S.chDay++; dayStart(); });
         return true;
     }
@@ -19157,7 +19445,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         $('#back').onclick = () => dayBench(false);
         $('#next').onclick = () => potApply(sel);
     }
-    const potEnergy = () => (S.flags.xmFire && S.plague && S.plague.key === 'han' ? 10 : 12);          // 人物線 X2
+    const potEnergy = () => (S.flags.xmFire && S.plague && S.plague.key === 'han' ? 10 : 12) - (S.plague && S.plague.nbPot || 0);          // 人物線 X2；街坊情看長凳
     function potApply(fk) {
         const f = SH.FORMULAS[fk], nw = S.queue.filter(p => p.status === 'new');
         const names = rxHerbs(f.slots).map(h => SH.HERBS[h].name);
@@ -19350,8 +19638,11 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         const lines = [];
         if (names) lines.push({ text: `書成了。卷首的幾則是：${names}。` });
         if (S.flags.qinPeace) lines.push({ text: '書成之日，城北秦朗為之作序。' });          // 人物線 R5
+        const hb = nbHelp('book');          // 街坊情：湊錢印書；老范刻版
+        if (hb) { nbUse(hb); lines.push(...nbLines(hb)); if (hb.star) { S.fame += 3; lines.push(narr('書是城南老范刻的版。')); } else if (hb.score >= 3) S.fame += 2; }
         const cared = caredMost(list, picks);
         if (cared.length) { lines.push({ text: '寫書的那些夜裡，我最常想起的，是這幾個人。' }); cared.forEach((p, i) => lines.push({ text: laterOf(p, i) })); }
+        lines.push(...nbEpilogue());
         lines.push({ text: '病歷簿邊上那些小字，我終於理成了一張表：眼睛的每一層，和身上哪一處是同一個來處，歸哪一臟。我把它叫做胚胎對應定位法。' });
         lines.push({ text: '在外的膜歸肺，血絡歸心，黃仁的肉歸脾，眼帶與筋歸肝，晶珠與神膏歸腎。' });
         lines.push({ text: '這樣想的人不只我一個。後來我遇過別處的大夫，各自想到的，大同小異。' });
@@ -19505,7 +19796,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
             const forms = Object.keys(SH.FORMULAS).filter(k => Object.values(SH.FORMULAS[k].slots).some(a => a.includes(id)));
             const nAll = JF.classes.concat(JF.jg).reduce((n, c) => n + c.list.filter(x => x.h.includes(herbBase(h))).length, 0);
             const deep = bookLv('bc') >= 1;
-            const card = !lit.has(id) ? '<div class="dim">還不認得這味藥。開方用過，就會點亮。</div>'
+            const card = !lit.has(id) ? '<div class="dim">還不認得這味藥。開方用過，或出城採到，就會點亮。</div>'
                 : `${hbImg(id) ? `<div class="hb-pic" style="background-image:url('${hbImg(id)}')"></div>` : ''}<div class="big">${h.name}</div><div>${h.q}　${h.flavor}</div>
                    ${deep ? `<div>歸經：${h.meridian}<br>功效：${h.use}</div>` : '<div class="dim small">讀了《本草綱目》，才看得到歸經與功效。</div>'}
                    <div class="small hint" style="margin-top:6px">見於（點方名看組成）${nAll ? `　《傷寒》《金匱》共 ${nAll} 首方用到` : ''}</div>
@@ -20919,7 +21210,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
     }, 1200);
 
     /* 供測試用：只在本機（127.0.0.1）或網址加 ?test=1 時打開（2026-11-26 正式上架準備） */
-    if (/[?&]test=1/.test(location.search) || location.hostname === '127.0.0.1') window.__clinic = { JF, HUORAN, PLAGUE, loadMeta, saveMeta, ACH, S, P, livingCost, get V() { return V; }, BIAN, BIAN_Q2, BIAN_AFTER, BIAN_ROUTE, bianKOf, famOf, jingOf, isJg, FATAL, caredMost, laterOf, stageChain, SH, EY, classify, saveGame, loadGame, readSave, showTitle, setMuted, DILEMMAS, dilemma, dispute,
+    if (/[?&]test=1/.test(location.search) || location.hostname === '127.0.0.1') window.__clinic = { JF, HUORAN, PLAGUE, loadMeta, saveMeta, ACH, S, P, livingCost, get V() { return V; }, BIAN, BIAN_Q2, BIAN_AFTER, BIAN_ROUTE, bianKOf, NB, nbHelp, nbFriend, OUT, herbQ, herbQNow, pickedNow, famOf, jingOf, isJg, FATAL, caredMost, laterOf, stageChain, SH, EY, classify, saveGame, loadGame, readSave, showTitle, setMuted, DILEMMAS, dilemma, dispute,
                         get track() { return wantTrack; }, get muted() { return muted; } };
 })();
 </script>
@@ -20951,7 +21242,9 @@ if (/[?&]test=1/.test(location.search) || location.hostname === '127.0.0.1') win
             if (S.money < 15 && S.energy > 60) return 'dry';
             return S.energy > 75 ? 'cabinet' : 'open';
         }
+        if (ph === 'out') { const g = st.outGo; st.outGo = ''; return g && has(g) ? g : 'back'; }          // 城外：pol.out 指定去哪一處（shan、he、tian、yz、any）；去不了就回城
         if (ph === 'street') {
+            if (pol.out && S.ch >= 1 && st.outDay !== S.day && Math.random() < (pol.outP || 0.5)) { st.outDay = S.day; st.outGo = pol.out === 'any' ? ['shan', 'he', 'tian', 'yz'][Math.floor(Math.random() * 4)] : pol.out; return 'out'; }
             if (pol.act !== 'smart' || st.shopDay === S.day) return 'home';
             const w = Object.values(C().P).filter(p => p.status === 'waiting');
             if (w.some(p => p.lost || p.trust < 40)) { const p = w.slice().sort((x, y) => x.trust - y.trust)[0]; return 'v-' + Object.keys(C().P).find(k => C().P[k] === p); }
