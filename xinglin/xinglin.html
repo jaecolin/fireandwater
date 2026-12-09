@@ -21944,7 +21944,8 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         const acts = [
             { a: 'rest', name: '休養', sub: heart ? '心悸失眠，歇不安穩。精力 +9，心神 +2' : '早睡，讓身體歇著。精力 +18，心神 +5' },
             { a: 'sit', name: '靜坐', sub: '關上門，坐一個時辰。心神 +14，修為 +2' },
-            { a: 'study', name: '研讀', off: eye, cur: !!book, sub: eye ? '精力不足 30：眼壓飆高，視物模糊，讀不下書'
+            /* 白天有病人等著這部書（金匱、目經）時，累了也能硬撐著讀，免得病人天天被擱下、醫館斷了進帳（2026-12-09，金匱第二批後雜病病人變多） */
+            { a: 'study', name: '研讀', off: eye && !book, cur: !!book, sub: eye ? (book ? `精力不足 30，眼睛發澀。可是那位${book.kind}的病人明天還會來，硬撐著也要把${book.book}讀一讀。精力 −4，心神 −4，醫術 +1` : '精力不足 30：眼壓飆高，視物模糊，讀不下書')
                 : (book ? `讀${book.book}，學會看${book.kind}。精力 −4，醫術 +1` : `選一部醫書讀。精力 −4，醫術 +1，下個門診日每位新病人可多問一項${readables().some(k => !bookLv(k)) ? '。<b class="name">有一部還沒讀過的書</b>' : ''}`) },
         ];
         if (S.app.on && !S.app.done) acts.push({ a: 'teach', name: '帶徒', sub: `把今天的病人一位一位講給小滿聽。精力 −3，醫術 +1，聲望 +1。小滿的歷練 ${S.app.exp}/3${S.ch === 3 ? '。這一章沒出師，晚年他會去外地' : ''}` });
@@ -21956,7 +21957,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
             if (a === 'rest') { addEnergy(heart ? 9 : 18); addSpirit(heart ? 2 : 5); dayEnd(heart ? '我早早躺下，心卻跳得厲害，翻來覆去到半夜才闔眼。' : night('rest')); }
             else if (a === 'sit') { addSpirit(14); const pk = addPeace(2); dayEnd(night('sit'), pk); }
             else if (a === 'study' && book) {
-                addEnergy(-4); const pk = addSkill(1);
+                addEnergy(-4); if (eye) addSpirit(-4); const pk = addSkill(1);
                 S.learn[S.needLearn] = true; S.needLearn = '';
                 story('書中師', `${book.who}　${book.book}`, book.meet, () => dayEnd(`讀完${book.book}。`, pk));
             }
