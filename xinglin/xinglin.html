@@ -724,6 +724,13 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
 .nt-tip { position: absolute; z-index: 3; width: 15em; padding: 7px 10px; pointer-events: none; font-size: 0.88em; line-height: 1.55; }
 .nt-info { position: absolute; z-index: 2; left: 50%; bottom: 3%; transform: translateX(-50%); width: min(94%, 36em); padding: 5px 12px; background: rgba(6, 10, 34, 0.82); font-size: 0.92em; text-align: center; line-height: 1.6; }
 .nt-info .foot { margin-top: 6px; justify-content: center; }
+/* 2026-12-16 玩家回報（Mac 筆電）：畫面不夠高時圖縮小，說明框卻沒縮，蓋住熱點而且擋住點擊。
+   電腦上說明框裡沒有按鈕，一律不擋點擊；nightFit 量到會蓋到熱點時，先把說明框移到圖下方（.below），圖會縮太小就改成精簡一行（.lite） */
+@media (hover: hover) and (pointer: fine) { .nt-info { pointer-events: none; } }
+.night.below { align-items: flex-start; }
+.nt-info.below { left: 0; bottom: auto; top: calc(100% + 10px); transform: none; width: 100%; box-sizing: border-box; }
+.nt-info.lite { font-size: 0.8em; padding: 2px 10px; line-height: 1.45; }
+.nt-info.lite .hint { display: none; }
 @media (max-width: 640px) {
     .spot b { padding: 1px 5px; font-size: 0.82em; letter-spacing: 0.05em; } .spot i { width: 11px; height: 11px; }
     .spot.pt b { font-size: 0.7em; padding: 0 3px; } .spot.pt { gap: 1px; } .spot.pt i { width: 8px; height: 8px; }
@@ -22437,7 +22444,19 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
             const narrow = n.clientWidth <= 640;           // 手機：說明框在圖下方，要留位置給它
             const w = n.clientWidth - 12;
             const set = (W) => { pic.style.width = W + 'px'; pic.style.height = (W / 1.5) + 'px'; };
-            if (!narrow) { set(Math.max(120, Math.min(w, (n.clientHeight - 12) * 1.5))); pic.style.marginTop = ''; return; }
+            n.classList.remove('below'); info.classList.remove('below', 'lite');
+            if (!narrow) {
+                const full = Math.max(120, Math.min(w, (n.clientHeight - 12) * 1.5));
+                set(full); pic.style.marginTop = '';
+                /* 說明框會不會蓋到最下面那個熱點（2026-12-16 玩家回報 Mac 筆電卡在白天醫館） */
+                const low = Math.max(0, ...$$('#nt-pic .spot').map(b => b.offsetTop + b.offsetHeight / 2));      // 熱點置中擺放（translate -50%），下緣是 top 加半個高
+                if (info.offsetTop >= low + 4) return;
+                n.classList.add('below'); info.classList.add('below');
+                const ih = info.offsetHeight + 10, W = Math.min(w, (n.clientHeight - ih - 16) * 1.5);
+                if (W >= full * 0.8) { set(W); pic.style.marginTop = Math.max(6, (n.clientHeight - W / 1.5 - ih) / 2) + 'px'; return; }
+                n.classList.remove('below'); info.classList.remove('below'); info.classList.add('lite');      // 移到下方圖會太小：留在圖上，只剩一兩行（反正不擋點擊）
+                return;
+            }
             /* 手機（佑彥 2026-11-18：圖太小、下面空一大片）：說明框的寬度跟著圖，先把圖放到滿寬再量說明框，放不下才縮；圖和說明框一起置中 */
             set(w);
             const ih = info.offsetHeight + 12, W = Math.max(120, Math.min(w, (n.clientHeight - ih - 28) * 1.5));
