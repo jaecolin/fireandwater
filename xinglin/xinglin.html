@@ -20688,7 +20688,9 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
     /* 診金：依結果給，權貴加倍、窮苦減半（病例有 pay 就用病例自己的倍數） */
     const PAY = { '痊癒': 10, '保住視力': 10, '明顯改善': 10, '好轉': 6, '時好時壞': 4, '無效': 3, '轉介': 4, '多跑一趟': 3, '惡化': 0, '漸盲': 8, '失明': 8 };
     const PAY_MULT = { 'f21ec345-fe48-44bd-ba09-d2064ba919b1.png': 2, '3247410f-91ee-4a52-b562-2f239da71268.png': 0.5 };
-    const payOf = (c, outcome) => Math.round((PAY[outcome] || 0) * (c.pay || PAY_MULT[c.img] || 1));
+    /* 診金依難度加成（2026-12-20 佑彥：業餘 1.8 倍、入門 1.5 倍、進階 1.2 倍、專業不變） */
+    const PAY_DIFF = { amateur: 1.8, easy: 1.5, mid: 1.2, hard: 1 };
+    const payOf = (c, outcome) => Math.round((PAY[outcome] || 0) * (c.pay || PAY_MULT[c.img] || 1) * (PAY_DIFF[S.diff] || 1));
     const LIVING = [0, 4, 5, 6, 5];       // 每個門診日的生計：習醫時吃住在師父家，之後要自己撐起一間診間
 
     /* ================= 藏書閣（醫典，2026-11-16，佑彥說照規劃的建議做；本事與劇情都是草稿） =================
@@ -24839,7 +24841,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
     }, 1200);
 
     /* 供測試用：只在本機（127.0.0.1）或網址加 ?test=1 時打開（2026-11-26 正式上架準備） */
-    if (/[?&]test=1/.test(location.search) || location.hostname === '127.0.0.1') window.__clinic = { JF, HUORAN, PLAGUE, loadMeta, saveMeta, ACH, S, P, livingCost, get V() { return V; }, BIAN, BIAN_Q2, BIAN_AFTER, BIAN_ROUTE, bianKOf, NB, nbHelp, nbFriend, OUT, FERRY, duPeople, outFare, duVisit, houseCall, outMap, nameFace, speak, story, outPick, herbQ, herbQNow, pickedNow, famOf, jingOf, isJg, FATAL, caredMost, laterOf, stageChain, SH, EY, classify, saveGame, loadGame, readSave, showTitle, setMuted, DILEMMAS, dilemma, dispute,
+    if (/[?&]test=1/.test(location.search) || location.hostname === '127.0.0.1') window.__clinic = { JF, HUORAN, PLAGUE, loadMeta, saveMeta, ACH, S, P, livingCost, payOf, get V() { return V; }, BIAN, BIAN_Q2, BIAN_AFTER, BIAN_ROUTE, bianKOf, NB, nbHelp, nbFriend, OUT, FERRY, duPeople, outFare, duVisit, houseCall, outMap, nameFace, speak, story, outPick, herbQ, herbQNow, pickedNow, famOf, jingOf, isJg, FATAL, caredMost, laterOf, stageChain, SH, EY, classify, saveGame, loadGame, readSave, showTitle, setMuted, DILEMMAS, dilemma, dispute,
                         get track() { return wantTrack; }, get muted() { return muted; } };
 })();
 </script>
