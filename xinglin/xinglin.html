@@ -815,6 +815,16 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
 #m-right .chips .btn { padding: 2px 8px; font-size: 0.9em; }
 #m-right .chips .btn.old, .xue-chips .btn.old { opacity: 0.55; }
 .xue-chips .btn small { font-size: 0.75em; margin-left: 2px; }
+/* 跳過鈕（2026-12-20 修）：後面的 .btn 規則把 position 蓋成 relative，跳過變成一整條橫在對話框上方；放回右上角 */
+.btn.skip { position: absolute; right: 14px; top: 12px; left: auto; width: auto; }
+/* 請教師父（2026-12-20）：按鈕第二行寫要問的是哪一步、花多少錢 */
+#mh { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.25; }
+#mh .mhc { font-size: 0.72em; color: var(--hint); }
+#mh:disabled .mhc { color: inherit; }
+.mhnote { margin: 0 0 8px; }
+/* 疫中分診清單（2026-12-20）：每列前面一顆「先看」 */
+.notes.triage li { margin: 3px 0; }
+.notes.triage .btn { padding: 1px 8px; margin-right: 6px; font-size: 0.9em; }
 @media (max-width: 640px) {
     .octs.gong8 .oct { width: 60px; height: 60px; }
     .octs.gong8 { gap: 8px 8px; }
@@ -19725,7 +19735,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
     const EYM = '黃庭鏡';      // 書中師，帶眼病
     const APP = '小滿';        // 學徒（傳承章起）。頭像沿用主角的畫法，換一身衣色
     /* 有新立繪的角色，對話時用立繪；其餘沿用程式畫的頭像 */
-    const NPC_FACE = { [SHM]: MASTER_FACE, [EYM]: ART + 'm-huang.webp', [APP]: ART + 'm-xiaoman.webp', 母親: ART + 'm-mother.webp', 杜掌櫃: ART + 'm-du.webp', 李時珍: ART + 'm-lsz.webp', 吳又可: ART + 'm-wyk.webp' };
+    const NPC_FACE = { [SHM]: MASTER_FACE, [EYM]: ART + 'm-huang.webp', [APP]: ART + 'm-xiaoman.webp', 母親: ART + 'm-mother.webp', 杜掌櫃: ART + 'm-du.webp', 李時珍: ART + 'm-lsz.webp', 吳又可: ART + 'm-wyk.webp', 夥計: ART + 'm-huoji.webp', 艄公: ART + 'm-shaogong.webp' };          // 夥計、艄公 2026-12-20 補畫
     const npcFace = (who) => (who === '秦朗' ? ART + (S.ch >= 4 ? 'm-qin-old.webp' : 'm-qin.webp')
         : (who === APP && S.ch < 3 ? ART + 'm-xiaoman-kid.webp' : NPC_FACE[who] || ''));          // 人物線（2026-11-30）
     const APP_SVG = HERO_SVG.replace('#22306e', '#2e4a3a').replace('#2C4F3E', '#7a6230');
@@ -20226,6 +20236,17 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         if (prev && !prev.who && /目經大成|黃庭鏡|長者/.test(prev.text)) return;       // 前一句已經交代過了
         q.splice(i, 0, narr(BOOK_VOICE[S.day % BOOK_VOICE.length]));
     }
+    /* 對話裡直接寫名字的病人（街坊情、渡口、義莊等）用他自己的立繪，看好了用病好版；原本落到通用的小人頭像（2026-12-20 佑彥問沒有立繪的對話）。
+       名字要完全相同，或病人全名的結尾（老殷 → 義莊老殷）。地方當說話者的（墳、田、舊居）不放頭像 */
+    const NO_FACE = ['母親的墳', '老陳的田', '師父的舊居'];
+    function nameFace(who) {
+        if (!who || who === 'patient' || who.length < 2) return '';
+        const hit = (n) => n === who || n.endsWith(who);
+        const p = Object.values(P).find(x => hit(x.c.name));
+        if (p) return p.status === 'closed' && GOOD3.includes(p.outcome) && p.c.face && !p.c.life ? faceUrl(p.c, 'w') : faceOf(p);
+        const c = SH.CASES.find(x => hit(x.name)) || EY.CASES.find(x => hit(x.name));
+        return c ? faceUrl(c, '') : '';
+    }
     function speak(lines, done) {
         queue = Array.isArray(lines) ? lines.slice() : [lines];
         bookVoice(queue);
@@ -20245,6 +20266,8 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         if (who === 'patient' && V) { face.style.backgroundImage = `url('${ptFace()}')`; face.classList.remove('hidden'); }
         else if (who === '我') { face.classList.remove('fig'); face.style.backgroundImage = `url('${heroFace()}')`; face.classList.remove('hidden'); }
         else if (npcFace(who)) { face.classList.remove('fig'); face.style.backgroundImage = `url('${npcFace(who)}')`; face.classList.remove('hidden'); }
+        else if (nameFace(who)) { face.classList.remove('fig'); face.style.backgroundImage = `url('${nameFace(who)}')`; face.classList.remove('hidden'); }
+        else if (NO_FACE.includes(who)) { face.classList.add('hidden'); }
         else if (fig) { face.innerHTML = bustSVG(fig); face.classList.remove('hidden'); }
         else { face.classList.add('hidden'); }
         const ghost = who === EYM || who === '李時珍' || who === '吳又可';          // 書中師：淡影，名字後面標「書中」
@@ -20308,6 +20331,72 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
     const tipsOr = (fallback, ...texts) => { const g = tips(...texts); return g.length ? g : (fallback ? [narr(fallback)] : []); };
     /* 結案的評語：師父不在身邊之後，改成「要是師父看了」 */
     const review = (t) => (V && V.kind === 'sh' && S.ch > 0 ? [narr('要是師父看了這一案，大概會說：'), { who: SHM, text: t }] : [Mt(t)]);
+    /* ================= 請教師父（2026-12-20 佑彥：花遊戲裡的錢請教師父，不用真錢） =================
+       看診卡住時，花金錢請教。一位病人分三步，越後面越貴：該問什麼（四診、問診時）、病在哪裡（外感定證時）、是什麼證（定證時）。
+       眼病沒有「病在哪裡」這一步。方子還是要自己開。業餘本來就處處有提點、序章跟診有師父手把手，這兩種不出現。
+       師父還在：習醫章當面請教（奉茶）；之後託人捎字條。溫疫之後（S.flags.masterAway）託人捎信去舊居，回來的是師父從前的手札。
+       買到的提示記在 V.mh（連同當時的證；變證之後證換了，要重新請教），醫案裡記一筆。S.flags.mhN 是一生請教的次數 */
+    const MH = { q: { cost: 3, name: '該問什麼' }, jing: { cost: 5, name: '病在哪裡' }, pat: { cost: 8, name: '是什麼證' } };
+    const mhOn = () => !!V && !V.tutor && !isAmateur();
+    function mhGot() {
+        if (!V.mh || V.mh.pat !== V.c.pattern) V.mh = { pat: V.c.pattern, got: {}, spent: (V.mh && V.mh.spent) || 0 };
+        return V.mh.got;
+    }
+    const mhHas = (k) => mhOn() && !!mhGot()[k];
+    /* 這個畫面能請教哪一步：問診畫面是「該問什麼」，定證畫面先「病在哪裡」（外感）再「是什麼證」 */
+    function mhTier(stage) {
+        if (!mhOn()) return '';
+        const g = mhGot();
+        if (stage === 'ask') return g.q ? '' : 'q';
+        if (V.kind === 'sh' && !g.jing) return 'jing';
+        return g.pat ? '' : 'pat';
+    }
+    const endDot = (t) => (/[。！？]$/.test(t) ? t : t + '。');
+    function mhText(k) {
+        const pk = V.c.pattern;
+        if (k === 'q') {
+            const Q = V.kind === 'sh' ? SH.QUESTIONS : EY.QUESTIONS;
+            const names = (V.c.keyQ || []).map(id => (Q.find(q => q.id === id) || {}).q).filter(Boolean);
+            return names.length ? `這一位，要緊的是這幾問：${names.join('、')}。問到了，再往下想。` : '這一位，先把他最難受的地方問清楚，再往下想。';
+        }
+        if (k === 'jing') {
+            if (isWen(pk)) return '這是溫疫，邪伏在膜原，不在六經。翻吳又可的書。';
+            if (isJg(pk)) return `這不是外感，是雜病。去翻《金匱》${pianShort(SH.PATTERNS[pk].pian)}那一篇。`;
+            return `病在${jingOf(pk)}。`;
+        }
+        const P0 = (V.kind === 'sh' ? SH.PATTERNS : EY.PATTERNS)[pk];
+        return V.kind === 'sh' ? `是${P0.name}。治法：${endDot(P0.law)}方子，你自己想。` : `是${P0.name}。${P0.alias ? endDot(P0.alias) : ''}怎麼處置，你自己想。`;
+    }
+    function mhLines(t) {
+        if (S.flags.masterAway) return [narr('我託人捎信去師父的舊居。回來的不是回信，是師父從前的一頁手札，上頭寫著：'), narr('「' + t + '」')];
+        if (S.ch === 0) return [narr('我沏了一壺好茶，端到師父面前，請他指點。'), { who: SHM, text: t }];
+        return [narr('我託跑腿的捎了張字條給師父。跑腿的回來，帶了師父一句話：'), { who: SHM, text: t }];
+    }
+    function mhBtn(stage) {
+        const k = mhTier(stage);
+        if (!k) return '';
+        const c = MH[k].cost, poor = S.money < c;
+        return `<button class="btn" id="mh" ${poor ? 'disabled' : ''} title="${poor ? '錢不夠' : MH[k].name}">請教師父<small class="mhc">${MH[k].name}　金錢 −${c}</small></button>`;
+    }
+    function mhBind(stage, redraw) {
+        const b = $('#mh');
+        if (!b) return;
+        b.onclick = () => {
+            const k = mhTier(stage);
+            if (!k || S.money < MH[k].cost) return;
+            S.money -= MH[k].cost; mhGot()[k] = mhText(k); V.mh.spent += MH[k].cost;
+            S.flags.mhN = (S.flags.mhN || 0) + 1;
+            hud(); redraw();
+            speak(mhLines(V.mh.got[k]));
+        };
+    }
+    /* 已經請教到的話，留在問診與定證的畫面上，免得對話一翻就忘了 */
+    function mhNote() {
+        if (!mhOn() || !V.mh) return '';
+        const g = mhGot(), ks = ['q', 'jing', 'pat'].filter(k => g[k]);
+        return ks.length ? `<div class="note small mhnote"><b class="hint">師父的話</b><br>${ks.map(k => g[k]).join('<br>')}</div>` : '';
+    }
+    const mhRow = () => (V.mh && V.mh.spent ? `<tr><td>請教</td><td>這一案請教過師父：${['q', 'jing', 'pat'].filter(k => V.mh.got[k]).map(k => MH[k].name).join('、') || '證變了之後沒有再問'}（金錢 −${V.mh.spent}）</td></tr>` : '');
 
     /* ================= 畫面更新 ================= */
     /* 左上的地點：白天醫館、上街、夜醫館的圖開著時，寫那個地方（2026-11-22） */
@@ -20947,7 +21036,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         if (S.bal === 'mind') return { text: '【未濟】神清而身疲：心裡明白，身體卻跟不上。此時宜休養生息，讓肉身趕上心志。', cls: 'down', perk: '' };
         return null;
     }
-    const nextLabel = () => (S.queue.length ? '請下一位' : '今天的病人都看完了');
+    const nextLabel = () => (S.plague && S.queue.some(p => p.status === 'new') && S.plague.seen < plgCap() ? '回長凳挑下一位' : (S.queue.length ? '請下一位' : '今天的病人都看完了'));
     const R_NAME = { cured: '痊癒', saved: '保住視力', better: '好轉', none: '無效', worse: '惡化', unneeded: '多跑一趟', checked: '先行確認', handed: '轉介',
                      chain: '方向正確', good: '得當', ok: '穩當', bad: '失當', well: '明顯改善', wobble: '時好時壞', stable: '暫且穩住', dim: '漸盲', blind: '失明' };
     const R_GOOD = ['cured', 'saved', 'better', 'chain', 'good', 'ok', 'well', 'checked', 'stable'];
@@ -21046,7 +21135,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
             else back.push(p);
         });
         const left = S.plague ? plagueLeft() : [];        // 疫中：昨天沒輪到的新病人
-        const arr = (S.arr[S.chDay] || []).filter(id => !P[id]).map(id => { P[id] = mk(id); if (S.plague) P[id].plague = S.plague.key; lifeSchedule(P[id]); return P[id]; });
+        const arr = (S.arr[S.chDay] || []).filter(id => !P[id]).map(id => { P[id] = mk(id); if (S.plague) plgMark(P[id]); lifeSchedule(P[id]); return P[id]; });
         if (S.plague) S.plague.seen = 0;
         S.queue = back.concat(left, arr);
         const future = Object.keys(S.arr).some(d => +d > S.chDay && S.arr[d].length);
@@ -21072,7 +21161,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
             ${mnote ? `<div class="note small" style="margin:0 0 8px"><b class="hint">早上</b>　${mnote}</div>` : ''}
             ${echoes.map(e => `<div class="note small" style="margin:0 0 8px"><b class="hint">回音</b>　${e.t}</div>`).join('')}${S.plague ? plagueBench() : ''}
             ${S.queue.length ? `<div class="bench" style="background-image:url('${ART}bg-s-bench.webp')">${S.queue.map((p, i) => `<button class="bp" data-bq="${i}" style="background-image:url('${faceOf(p)}')" title="${p.c.name}　${p.c.type}"><span>${p.c.name}<i>${p.status === 'waiting' ? (p.chainIdx === 0 && p.stage ? '老病人' : '回診') : ''}</i></span></button>`).join('')}</div>
-            <div class="small dim">點長凳上的人，就請他先進來；直接按「開始看診」照排隊的順序。</div>` : '<div class="dim">今天沒有病人上門。</div>'}${news}${warn}
+            <div class="small dim">點長凳上的人，就請他先進來；直接按「開始看診」照排隊的順序。${S.plague ? '疫中每看完一位，回到長凳再挑下一位。' : ''}</div>` : '<div class="dim">今天沒有病人上門。</div>'}${news}${warn}
             <div class="small dim" style="margin-top:8px">新病人耗精力 10，還要從頭問診，耗心神較多。回診每位耗精力 3、心神 ${S.app.on ? '1（小滿幫忙記錄）' : '2'}。</div>
             <div class="foot">${pot ? '<button class="btn" id="pot">煮一鍋藥</button>' : ''}<button class="btn go px" id="next">${S.queue.length ? '開始看診' : '過這一天'}</button></div>`);
         if (first) {
@@ -21084,9 +21173,9 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
             if (S.spirit < 20 && isEasy()) lines.push(S.ch === 0 ? { who: SHM, text: '你臉色不好。醫者自己心神不寧，是看不清病人的。' } : narr('我想起師父說過：醫者自己心神不寧，是看不清病人的。'));
             speak(lines);
         }
-        $('#next').onclick = nextPatient;
+        $('#next').onclick = () => { benchGo = true; nextPatient(); };
         if ($('#pot')) $('#pot').onclick = () => potPick('');
-        $$('#panel [data-bq]').forEach(b => b.onclick = () => { const q = S.queue.splice(+b.dataset.bq, 1)[0]; S.queue.unshift(q); nextPatient(); });
+        $$('#panel [data-bq]').forEach(b => b.onclick = () => { const q = S.queue.splice(+b.dataset.bq, 1)[0]; S.queue.unshift(q); benchGo = true; nextPatient(); });
     }
     function thanksScene(pid) {
         const p = P[pid];
@@ -21099,8 +21188,12 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         speak(narr(p.c.thanks));
         $('#next').onclick = () => { addSpirit(3); hud(); dayStart(); };
     }
+    let benchGo = false;          // 從長凳點進來的（點了人或按開始看診）；不是的話，疫中先回長凳讓我挑
     function nextPatient() {
         if (S.plague && S.plague.seen >= plgCap()) S.queue = S.queue.filter(p => p.status !== 'new');        // 疫中：今天細看的新病人到上限了，其餘明天
+        /* 分診（2026-12-20 佑彥：疫情時讓玩家自己選先看誰，參與檢傷分級）：疫中看完一位，還有新病人沒看，就回長凳再挑 */
+        const go = benchGo; benchGo = false;
+        if (S.plague && !go && S.queue.some(p => p.status === 'new')) { V = null; hud(); return dayBench(false); }
         if (!S.queue.length) {
             if (S.plague) return street();
             if (S.ch === 4 && S.chDay === 1 && !S.flags.seen_aging) return dilemma('aging');        // 晚年的第一天，多一個困境
@@ -21115,7 +21208,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         hud();
         /* 看診耗精力：新病人 10，回診 3。三秒停頓法：新病人進門先定一定神 */
         if (V.status === 'new' || V.held) {
-            if (S.plague && V.status === 'new') S.plague.seen++;
+            if (S.plague && V.status === 'new') { S.plague.seen++; V.plgWait = V.waitN || 0; }
             addEnergy(meri('sjpc') ? -8 : -10);          // meri sjpc：通三焦・心包，新病人少耗 2
             if (S.epi.includes('pause')) addSpirit(2);
             hud();
@@ -21169,11 +21262,14 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         hud();
     }
     /* ================= 音樂與音效 =================
-       配樂沿用第一代的五首，放在 GitHub，經 jsDelivr 載入。五章依序是春、夏、夏、秋、冬，困境另有一首。
+       配樂沿用第一代的五首，放在 GitHub，經 jsDelivr 載入。困境另有一首。
+       2026-12-20 佑彥：疫情與各章要有不同的音樂。五章改成春、夏、秋、春、冬（傳承章收了徒弟，回到春天，呼應習醫章）；
+       寒疫是那年長長的冬天，放〈冬雪之音〉；溫疫失去母親與師父，放困境那一首〈最後的呼吸〉。
        音效用程式合成，不需要音檔。靜音的設定記在瀏覽器裡。 */
     const AUDIO_BASE = 'https://cdn.jsdelivr.net/gh/jaecolin/fireandwater@main/';
     const TRACKS = { spring: '春日微風.mp3', summer: '盛夏流水.mp3', autumn: '秋天的風.mp3', winter: '冬雪之音.mp3', dilemma: '困境-最後的呼吸.mp3' };
-    const CH_TRACK = ['spring', 'summer', 'summer', 'autumn', 'winter'];
+    const CH_TRACK = ['spring', 'summer', 'autumn', 'spring', 'winter'];
+    const PLG_TRACK = { han: 'winter', wen: 'dilemma' };
     const MUSIC_VOL = 0.32;
     const pool = {};
     let curTrack = '', wantTrack = '', muted = false, actx = null;
@@ -21211,7 +21307,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
             fade(a, MUSIC_VOL, 1400);
         } catch (e) { curTrack = ''; }
     }
-    const chapterTrack = () => playTrack(CH_TRACK[S.ch] || 'winter');
+    const chapterTrack = () => playTrack((S.plague && PLG_TRACK[S.plague.key]) || CH_TRACK[S.ch] || 'winter');
     function setMuted(m) {
         muted = m;
         try { localStorage.setItem('xinglin-mute', m ? '1' : '0'); } catch (e) { /* 存不了就只在這一次有效 */ }
@@ -22806,6 +22902,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
             narr('我又託人捎話去師父的舊居。回來的還是那一句：好多了，別來。'),
             narr('我便沒有去。')] };
     const PLG_ID = (id) => Object.values(PLAGUE).some(g => g.ids.includes(id));
+    const plgMark = (p) => { p.plague = S.plague.key; p.plgGrave = !!GRAVE[p.c.pattern]; };          // 疫中上門：記下這一場疫，和上門時是不是危重（分診回顧用，2026-12-20）
     const plgCap = () => (isAmateur() ? 3 : 2) + (S.plague && S.plague.nbCap ? 1 : 0) + (bookLv('wen') >= 2 ? 1 : 0);          // 一天細看幾位新病人；街坊來看長凳，多看 1 位；《溫疫論》二重再多 1 位（2026-12-06）
     function plagueDue() {
         return Object.keys(PLAGUE).find(k => PLAGUE[k].ch === S.ch && !(S.plagues || {})[k] && PLAGUE[k].ids.every(id => caseById(id)));
@@ -22813,6 +22910,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
     function plagueStart(k) {
         const G = PLAGUE[k];
         S.plague = { key: k, stock: clone(G.stock), over0: S.over, seen: 0, potN: 0, sick: false };
+        chapterTrack();          // 疫有自己的音樂（2026-12-20）
         S.chDay = 1; S.arr = {};
         let at = 0;
         G.arr.forEach((n, i) => { S.arr[i + 1] = G.ids.slice(at, at + n); at += n; });
@@ -22844,7 +22942,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
     function plagueSick() {
         if (isAmateur() || S.plague.sick || S.over - S.plague.over0 < 2) return false;
         S.plague.sick = true;
-        (S.arr[S.chDay] || []).forEach(id => { if (!P[id]) { P[id] = mk(id); P[id].plague = S.plague.key; } });
+        (S.arr[S.chDay] || []).forEach(id => { if (!P[id]) { P[id] = mk(id); plgMark(P[id]); } });
         const h = nbHelp('sick');          // 街坊情：有人守在門口，等著的病人這一次不扣信任
         if (h) { nbUse(h); S.plague.nbGuard = true; }
         story('染疫', '我病倒了一天', [narr('那天早上，我起不來了。額頭燙手，渾身的骨頭像被拆開又裝回去。'),
@@ -22872,7 +22970,8 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         const nw = S.queue.filter(p => p.status === 'new');
         const left = Math.max(0, plgCap() - S.plague.seen);
         return `<div class="note small" style="margin:6px 0"><b class="hint">分診</b>　今天還能細看 <b class="px">${left}</b> 位新病人，沒輪到的明天再看；危重的等不了太久。藥材存量：${stockText()}
-            ${nw.length ? `<ul class="notes" style="margin-top:4px">${nw.map(p => `<li><b class="name">${p.c.name}</b>　${p.c.cue || p.c.type}${p.waitN ? `　<span class="down">已等 ${p.waitN} 天</span>` : ''}</li>`).join('')}</ul>` : ''}</div>`;
+            ${nw.length ? `<ul class="notes triage" style="margin-top:4px">${nw.map(p => `<li>${left ? `<button class="btn" data-bq="${S.queue.indexOf(p)}">先看</button>` : ''}${isEasy() && p.plgGrave ? '<span class="keytag">急</span>' : ''}<b class="name">${p.c.name}</b>　${p.c.cue || p.c.type}${p.waitN ? `　<span class="down">已等 ${p.waitN} 天</span>` : ''}</li>`).join('')}</ul>
+            <div class="small dim">誰最急，從這一句話看得出來嗎？危重的拖不得；不急的，多等一天也撐得住。</div>` : ''}</div>`;
     }
     /* 一鍋藥：今天還沒看的新病人，都喝同一首方 */
     function potPick(sel) {
@@ -22923,6 +23022,9 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         const good = list.filter(p => GOOD3.includes(p.outcome)).length, died = list.filter(p => p.plagueDied).length, mal = list.filter(p => p.malDied).length;
         const potOk = list.filter(p => p.results && p.results[0] && p.results[0].pot && p.results[0].r === 'cured').length;
         const keep = !S.plague.sick && !mal;
+        /* 分診回顧（2026-12-20）：危重的病人，上門當天就看到了幾位 */
+        const gv = list.filter(p => p.plgGrave), gNow = gv.filter(p => p.plgWait === 0).length, gLate = gv.filter(p => p.plgWait > 0).length, gLost = gv.filter(p => p.plagueDied).length;
+        const triage = gv.length ? `<div class="small" style="margin-top:4px">分診　危重的 ${gv.length} 位：上門當天就看的 ${gNow} 位${gLate ? `，等過一夜以上才看的 ${gLate} 位` : ''}${gLost ? `，沒等到我的 ${gLost} 位` : ''}。<span class="${gNow === gv.length ? 'up' : 'dim'}">${gNow === gv.length ? '最急的都先看了。' : '下一回，先從那一句話裡找出最急的。'}</span></div>` : '';
         if (keep) { addSpirit(5); S.fame += 2; addPeace(1); S.flags.plagueKeep = (S.flags.plagueKeep || 0) + 1; }
         S.flags.potSaved = (S.flags.potSaved || 0) + potOk;
         S.plagues = S.plagues || {};
@@ -22930,7 +23032,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         S.dilLog.push(`${G.name}（治好 ${good}/${list.length} 位${died ? `，疫中病逝 ${died} 位` : ''}）`);
         panel(`<h3>插章　${G.name}　終 <span>疫中看了 <span class="px">${list.length}</span> 位病人</span></h3>
             <table class="rec small">${list.map(caseRow).join('')}</table>
-            <div class="small" style="margin-top:8px">治好 ${good} 位　疫中病逝 ${died} 位　因我而死 ${mal} 位　一鍋藥治好 ${potOk} 位${S.plague.sick ? '　我病倒了一天' : ''}</div>
+            <div class="small" style="margin-top:8px">治好 ${good} 位　疫中病逝 ${died} 位　因我而死 ${mal} 位　一鍋藥治好 ${potOk} 位${S.plague.sick ? '　我病倒了一天' : ''}</div>${triage}
             <div class="small" style="margin-top:4px">心願　疫中守門：天天開門，沒有一位病人因我而死。<span class="${keep ? 'up' : 'down'}">${keep ? '達成（心神 +5、聲望 +2、修為 +1）' : '沒有達成'}</span></div>
             <div class="foot"><button class="btn go px" id="next">疫過之後</button></div>`);
         speak(linesOf(G.end));
@@ -23582,14 +23684,15 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         const groups = ['望', '聞', '問', '切'].map(g => {
             const btns = SH.QUESTIONS.filter(q => q.g === g).map(q => {
                 const done = V.asked.includes(q.id);
-                return `<button class="btn${done ? ' on' : ''}" data-q="${q.id}" ${done || left <= 0 ? 'disabled' : ''}>${isAmateur() && (V.c.keyQ || []).includes(q.id) ? '<span class="keytag">關鍵</span>' : ''}${q.q}</button>`;      // 業餘：關鍵的幾問先標出來
+                return `<button class="btn${done ? ' on' : ''}" data-q="${q.id}" ${done || left <= 0 ? 'disabled' : ''}>${(isAmateur() || mhHas('q')) && (V.c.keyQ || []).includes(q.id) ? '<span class="keytag">關鍵</span>' : ''}${q.q}</button>`;      // 業餘：關鍵的幾問先標出來
             }).join('');
             return `<div class="askg"><b>${g}</b><div class="grid">${btns}</div></div>`;
         }).join('');
         panel(`<h3>四診蒐集 <span>還可以問 <span class="px">${left}</span> 項，每問一項耗心神 ${askCost()}；追問不佔項數，每次耗心神 ${FU_COST}</span></h3>
             <div class="see small" style="margin-bottom:8px">${V.c.intro}</div>
-            ${groups}${shAnswers('', true)}
-            <div class="foot"><button class="btn go px" id="next" ${V.asked.length ? '' : 'disabled'}>先問到這裡</button></div>`);
+            ${mhNote()}${groups}${shAnswers('', true)}
+            <div class="foot">${mhBtn('ask')}<button class="btn go px" id="next" ${V.asked.length ? '' : 'disabled'}>先問到這裡</button></div>`);
+        mhBind('ask', shAsk);
         $$('#panel [data-fu]').forEach(b => b.onclick = () => {
             const f = [].concat(...Object.values(SH.FOLLOW)).find(x => x.id === b.dataset.fu);
             V.fu = V.fu || []; V.fu.push(f.id);
@@ -23698,9 +23801,10 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
             ${PIAN.length ? `<div class="askg"><b>雜病</b><div class="grid">${rowP}</div></div>` : ''}
             ${rowW ? `<div class="askg"><b>溫疫</b><div class="grid">${rowW}</div></div>` : ''}
             ${jing ? `<div class="askg"><b>方證</b><div class="grid">${btns}</div></div>` : `<div class="small dim">${PIAN.length ? '外感先定病在哪一經；雜病先定是《金匱》哪一篇的病。再看裡面是哪一個方證。' : '先定病在哪一經，再看這一經裡是哪一個方證。'}</div>`}
-            <div class="small dim" style="margin-top:8px">定證耗心神 ${patCost()}。之後回頭改證，要再耗一次。</div>
+            <div class="small dim" style="margin-top:8px">定證耗心神 ${patCost()}。之後回頭改證，要再耗一次。</div>${mhNote()}
             <div class="stick">${eyInfo(curP && curP.name, curSub)}
-            <div class="foot"><button class="btn" id="back">回診間</button><button class="btn go px" id="next" ${V.pattern ? '' : 'disabled'}>就定此證</button></div></div>`);
+            <div class="foot"><button class="btn" id="back">回診間</button>${mhBtn('pat')}<button class="btn go px" id="next" ${V.pattern ? '' : 'disabled'}>就定此證</button></div></div>`);
+        mhBind('pat', shPattern);
         $$('#panel [data-jing]').forEach(b => b.onclick = () => { V.jing = b.dataset.jing; if (V.pattern && jingOf(V.pattern) !== V.jing) V.pattern = null; shPattern(); });
         $$('#panel [data-p]').forEach(b => b.onclick = () => { V.pattern = b.dataset.p; shPattern(); });
         $('#back').onclick = () => hub();
@@ -24183,6 +24287,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         else if (firstRight && last.r === 'cured' && V.results.length === 1) comment = keyAsked >= 2 ? '問得準，辨得清，方子自然就對了。' : '這次對了，但關鍵的幾問沒有問到。是辨出來的，還是碰上的，自己心裡要明白。';
         else if (last.r === 'cured') comment = '第一次錯了不要緊，要緊的是肯回頭檢視自己的判斷。病人給了第二次機會，這份信任要記得。';
         else comment = '這一案沒有治好。把它原原本本記下來，不要替自己開脫，也不要苛責自己。';
+        if (V.mh && V.mh.got.pat && firstRight && last.r === 'cured') comment = '這一帖，是請教過師父才開對的。肯開口問，不丟人；下一回，先自己想一遍再問。';
         closeCase(V.referred ? '轉介' : R_NAME[last.r]);
         panel(`<h3>醫案　${c.name}</h3>
             <table class="rec small">
@@ -24192,7 +24297,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
                 ${patRow(SH.PATTERNS, mark)}
                 ${V.results.some(r => r.ding !== undefined) ? `<tr><td>醫囑</td><td>${V.results.filter(r => r.ding !== undefined).map(r => r.ding ? '<span class="up">交代得對</span>' : '<span class="down">交代錯了</span>').join('、')}</td></tr>` : ''}
                 ${rows}
-                ${xtRow()}
+                ${xtRow()}${mhRow()}
                 <tr><td>結案時</td><td>病人信任 ${V.trust}　共看了 ${V.visits} 次，耗去心神 ${V.spiritUsed}</td></tr>
                 ${gainHTML()}
             </table>
@@ -24285,12 +24390,13 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         const left = maxAsk() - V.asked.length;
         const btns = EY.QUESTIONS.map(q => {
             const done = V.asked.includes(q.id);
-            return `<button class="btn${done ? ' on' : ''}" data-q="${q.id}" ${done || left <= 0 ? 'disabled' : ''}>${isAmateur() && (V.c.keyQ || []).includes(q.id) ? '<span class="keytag">關鍵</span>' : ''}${q.q}</button>`;      // 業餘：關鍵的幾問先標出來
+            return `<button class="btn${done ? ' on' : ''}" data-q="${q.id}" ${done || left <= 0 ? 'disabled' : ''}>${(isAmateur() || mhHas('q')) && (V.c.keyQ || []).includes(q.id) ? '<span class="keytag">關鍵</span>' : ''}${q.q}</button>`;      // 業餘：關鍵的幾問先標出來
         }).join('');
         panel(`<h3>問診 <span>還可以問 <span class="px">${left}</span> 項，每問一項耗心神 ${askCost()}</span></h3>
             <div class="see small" style="margin-bottom:8px">${V.c.intro}</div>
-            <div class="grid">${btns}</div>${eyAnswers()}
-            <div class="foot"><button class="btn go px" id="next" ${V.asked.length ? '' : 'disabled'}>先問到這裡</button></div>`);
+            ${mhNote()}<div class="grid">${btns}</div>${eyAnswers()}
+            <div class="foot">${mhBtn('ask')}<button class="btn go px" id="next" ${V.asked.length ? '' : 'disabled'}>先問到這裡</button></div>`);
+        mhBind('ask', eyAsk);
         $$('#panel [data-q]').forEach(b => b.onclick = () => {
             const q = EY.QUESTIONS.find(x => x.id === b.dataset.q);
             V.asked.push(q.id);
@@ -24311,9 +24417,10 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         const amP = isAmateur() && cur && cur.plain;        // 業餘（2026-11-24）：按鈕寫白話，選了才揭曉證名
         panel(`<h3>辨證 <span>察目所見加上問診所得</span></h3>${eyAnswers('small')}
             <div class="grid" style="margin-top:8px">${btns}</div>
-            <div class="small dim" style="margin-top:8px">定證耗心神 ${patCost()}。之後回頭改證，要再耗一次。</div>
+            <div class="small dim" style="margin-top:8px">定證耗心神 ${patCost()}。之後回頭改證，要再耗一次。</div>${mhNote()}
             <div class="stick">${amP ? eyInfo(cur.plain, `這叫「${cur.name}」：${cur.alias}`) : eyInfo(cur && cur.name, cur && isEasy() ? cur.alias : '')}
-            <div class="foot"><button class="btn" id="back">回診間</button><button class="btn go px" id="next" ${V.pattern ? '' : 'disabled'}>就定此證</button></div></div>`);
+            <div class="foot"><button class="btn" id="back">回診間</button>${mhBtn('pat')}<button class="btn go px" id="next" ${V.pattern ? '' : 'disabled'}>就定此證</button></div></div>`);
+        mhBind('pat', eyPattern);
         $$('#panel [data-p]').forEach(b => b.onclick = () => { V.pattern = b.dataset.p; eyPattern(); });
         $('#back').onclick = () => hub();
         $('#next').onclick = () => {
@@ -24493,7 +24600,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
                 <tr><td>我問了</td><td>${V.asked.map(id => EY.QUESTIONS.find(q => q.id === id).q).join('、')}（三個關鍵問題問到 ${V.keyHit} 個）</td></tr>
                 ${patRow(EY.PATTERNS, mark)}
                 ${rows}
-                ${xtRow()}
+                ${xtRow()}${mhRow()}
                 <tr><td>結案時</td><td>病人信任 ${V.trust}　共看了 ${V.visits} 次，耗去心神 ${V.spiritUsed}</td></tr>
                 ${gainHTML()}
             </table>
@@ -24732,7 +24839,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
     }, 1200);
 
     /* 供測試用：只在本機（127.0.0.1）或網址加 ?test=1 時打開（2026-11-26 正式上架準備） */
-    if (/[?&]test=1/.test(location.search) || location.hostname === '127.0.0.1') window.__clinic = { JF, HUORAN, PLAGUE, loadMeta, saveMeta, ACH, S, P, livingCost, get V() { return V; }, BIAN, BIAN_Q2, BIAN_AFTER, BIAN_ROUTE, bianKOf, NB, nbHelp, nbFriend, OUT, FERRY, duPeople, outFare, duVisit, houseCall, outMap, herbQ, herbQNow, pickedNow, famOf, jingOf, isJg, FATAL, caredMost, laterOf, stageChain, SH, EY, classify, saveGame, loadGame, readSave, showTitle, setMuted, DILEMMAS, dilemma, dispute,
+    if (/[?&]test=1/.test(location.search) || location.hostname === '127.0.0.1') window.__clinic = { JF, HUORAN, PLAGUE, loadMeta, saveMeta, ACH, S, P, livingCost, get V() { return V; }, BIAN, BIAN_Q2, BIAN_AFTER, BIAN_ROUTE, bianKOf, NB, nbHelp, nbFriend, OUT, FERRY, duPeople, outFare, duVisit, houseCall, outMap, nameFace, speak, story, outPick, herbQ, herbQNow, pickedNow, famOf, jingOf, isJg, FATAL, caredMost, laterOf, stageChain, SH, EY, classify, saveGame, loadGame, readSave, showTitle, setMuted, DILEMMAS, dilemma, dispute,
                         get track() { return wantTrack; }, get muted() { return muted; } };
 })();
 </script>
