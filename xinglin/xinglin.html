@@ -20609,7 +20609,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         dilemma: { t: '困境', x: () => '困境沒有標準答案。每個選項下面寫了此刻要付出什麼；同一個選擇，在你有餘力與已透支時，結果不同。有些後果要到下一章才看得見。' },
         herbs: { t: '本草圖鑑', sel: '.menubtn', x: () => '杜掌櫃開的是藥行。選單裡的「本草」是本草圖鑑，開方用過的藥會點亮。往後他供的藥材分粗、中、上、道地四等，藥越好，病越不容易纏綿不去。' },
         menu: { t: '選單', sel: '.menubtn', x: () => `「選單」${canHover() ? '（也可以按 M 鍵）' : ''}裡有八頁：狀態看身心，病歷看每位病人，心法是領悟，醫典查《傷寒》《金匱》，本草是圖鑑，經絡記著練功與穴位，札記記下每一輪，系統可以開關聲音、回到標題、重看教學。` },
-        gong: { t: '練功', sel: '#panel .gong8', x: () => `八段錦有八式，每天著重練一式。同一式練滿 ${GONG_NEED} 次，就通一組經絡，多一項本事，也學會那組經上的幾個穴位。一輪練不完，每一輪通的經可以不一樣。` },
+        gong: { t: '練功', sel: '#panel .gong8', x: () => `八段錦有八式，每天著重練一式。其中六式，同一式練滿 ${GONG_NEED} 次就通一組經絡，多一項本事，也學會那組經上的幾個穴位。「後瞧」和「七顛」不一樣，單練不會通，要兩式合練，再配上其他經絡與修為，才通「小周天」；建議先練別的六式。一輪練不完，每一輪通的經可以不一樣。` },
         zhou: { t: '小周天', sel: '.menubtn', x: () => '任督通了，就是小周天。往後收工時，精力與心神相差 35 以內都算既濟；早上練功也多了一式「抱月樁」。' },
         xt: { t: '衛教', sel: '#panel .xue-chips', x: () => '學過的穴位可以教病人回家自己按，教得合適病人更信你。眼睛紅腫熱痛、眼壓過高、青光眼急性發作的病人，不要教按眼周。' },
         meri: { t: '經絡', sel: '.menubtn', x: () => '通了的經絡、學過的穴位，都記在選單的「經絡」頁。穴位只教位置與日常按揉，不教下針。' },
@@ -21960,6 +21960,12 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
     const zheng = () => (S.meri || []).filter(k => k !== 'zhou').length;          // 已通幾組正經（小周天不算）
     const zhouReady = () => (S.gong.qiao || 0) >= ZHOU.qiao && (S.gong.dian || 0) >= ZHOU.dian && zheng() >= ZHOU.zheng && S.peace >= ZHOU.peace;
     const zhouProg = () => `後瞧 ${Math.min(S.gong.qiao || 0, ZHOU.qiao)}／${ZHOU.qiao}、七顛 ${Math.min(S.gong.dian || 0, ZHOU.dian)}／${ZHOU.dian}、正經 ${Math.min(zheng(), ZHOU.zheng)}／${ZHOU.zheng} 組、修為 ${Math.min(S.peace, ZHOU.peace)}／${ZHOU.peace}`;
+    /* 2026-12-23 佑彥試玩：後瞧練五次沒通，不知道要合七顛與其他條件。練功畫面直接列出還差什麼 */
+    const zhouLack = () => [
+        (S.gong.qiao || 0) < ZHOU.qiao && `後瞧再練 ${ZHOU.qiao - (S.gong.qiao || 0)} 次`,
+        (S.gong.dian || 0) < ZHOU.dian && `七顛再練 ${ZHOU.dian - (S.gong.dian || 0)} 次`,
+        zheng() < ZHOU.zheng && `其他六式再通 ${ZHOU.zheng - zheng()} 組經絡`,
+        S.peace < ZHOU.peace && `修為再加 ${ZHOU.peace - S.peace}`].filter(Boolean).join('、');
     /* 第二期：學過的穴位與點亮的奇經跨輪記在札記（loadMeta 的 xue、qj）。這一輪學的在 S.xue；能教病人的只有這一輪學的 */
     const xueKnown = () => { const m = loadMeta().xue || []; return Object.keys(XUE).filter(id => S.xue.includes(id) || m.includes(id)); };
     const qjLit = () => loadMeta().qj || [];
@@ -21996,12 +22002,12 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
             if (g.k === 'shuai') return `《眼癒力》的功法，${g.gain}。練一次：精力 +3，心神 +6。`;
             if (g.k === 'yun') return `《眼癒力》的護眼功法，${g.gain}。練一次：精力 +2，心神 +3，今天定證、辨證少耗心神 1。`;
             const M = MERI[g.grp];
-            if (M.later) return meri('zhou') ? `小周天已通（${MERI.zhou.perk}）。再練仍能養身。` : `功夫 ${cnt(g)}。第四式與第八式通任督，合起來是小周天。要：${zhouProg()}。`;
+            if (M.later) return meri('zhou') ? `小周天已通（${MERI.zhou.perk}）。再練仍能養身。` : `這一式單練不會通，要「後瞧」「七顛」合起來通任督，叫小周天。${zhouLack() ? `還差：${zhouLack()}。${cnt(g) >= ZHOU[g.k] ? '這一式的功夫已經夠了，等其他條件齊了，再練一次就通。' : ''}` : '條件都齊了，今天練這一式就通。'}`;
             return meri(g.grp) ? `${M.name}已通（${M.perk}）。再練仍能養身。` : `功夫 ${cnt(g)}／${GONG_NEED}，練滿通${M.name}：${M.perk}。`;
         };
         teachSoon('gong');
         panel(`<h3>練功　八段錦 <span>精力 ${S.energy}　心神 ${S.spirit}</span></h3>
-            <div class="small">每天打一套八段錦，著重其中一式。同一式練滿 ${GONG_NEED} 次，就通那一組經絡。</div>
+            <div class="small">每天打一套八段錦，著重其中一式。同一式練滿 ${GONG_NEED} 次，就通那一組經絡。${meri('zhou') ? '' : '只有「後瞧」「七顛」例外，要合練才通小周天。'}</div>
             <div class="octs gong8">${list.map((g, i) => `<button class="octw${did(g) ? ' did' : ''}" data-d="${i}"><span class="oct"><b>${g.short}</b></span></button>`).join('')}</div>
             <div class="desc d-info" id="d-info">點一式看要領，再按「確定」。練一次：精力 +5，心神 +1。</div>
             <div class="foot"><button class="btn go px" id="d-go" disabled>確定</button></div>`);
@@ -22054,7 +22060,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
             const log = `我打了一套八段錦，「${g.name}」多練了幾遍。身上暖了起來。`;
             const after = () => (!open ? done(log + '精力 +5，心神 +1。')
                 : (M.later ? tongZhou(g, () => done(`${log}通了小周天。`)) : tong(g, () => done(`${log}通了${M.name}。`))));
-            result(g, log, `精力 +5　心神 +1　${M.later ? (meri('zhou') ? '小周天已通' : `功夫 ${S.gong[g.k]}`) : (meri(g.grp) && !open ? `${M.name}已通` : `功夫 ${Math.min(S.gong[g.k], GONG_NEED)}／${GONG_NEED}`)}`,
+            result(g, log, `精力 +5　心神 +1　${M.later ? (meri('zhou') ? '小周天已通' : `功夫 ${S.gong[g.k]}<br>${zhouLack() ? `通小周天還差：${zhouLack()}` : open ? '小周天的條件都齊了' : '小周天的條件都齊了，再練一次後瞧或七顛就通'}`) : (meri(g.grp) && !open ? `${M.name}已通` : `功夫 ${Math.min(S.gong[g.k], GONG_NEED)}／${GONG_NEED}`)}`,
                 open ? '咦……' : '開門去', after);
         };
     }
@@ -22173,7 +22179,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
             { a: 'open', name: '開門看診', cur: true, sub: S.queue.length ? `候診的有 ${S.queue.length} 位。直接開門，請病人進來` : '今天沒有病人上門。直接開門' },
             { a: 'cabinet', name: '整理藥櫃', sub: `把藥一格一格清點，篩去碎末。精力 −3。今天方證相應時，纏綿未解的機率減半${unlit.length ? '；本草圖鑑點亮一味還沒用過的藥' : ''}` },
             { a: 'dry', name: '晒藥搗藥', sub: S.ch === 0 ? '幫師父把藥攤到院子裡晒，搗好今天要用的。精力 −6，金錢 +3（師父給的零用）' : `把收來的藥材攤開晒、搗好備用，多的賣給街坊。精力 −6，金錢 +${dryPay()}${xmHelp() ? '（小滿幫忙）' : ''}` },
-            { a: 'drill', name: '練功', sub: `在後院打一套八段錦，著重其中一式。精力 +5，心神 +1。同一式練滿 ${GONG_NEED} 次，通一組經絡${(S.meri || []).length ? `（已通 ${S.meri.length} 組）` : ''}` }
+            { a: 'drill', name: '練功', sub: `在後院打一套八段錦，著重其中一式。精力 +5，心神 +1。同一式練滿 ${GONG_NEED} 次，通一組經絡（後瞧、七顛另計）${(S.meri || []).length ? `（已通 ${S.meri.length} 組）` : ''}` }
         ];
         if (S.app.on && back) acts.push({ a: 'prep', name: '備藥', sub: `和小滿把今天回診的藥先備好。精力 −2，今天回診的 ${back} 位不耗心神` });
         speak(narr(S.ch === 0 ? '天剛亮。師父還在後院，醫館的門還沒開。' : (S.queue.length ? '天剛亮。門外已經有人在等了。' : '天剛亮。今天門外很安靜。')));
@@ -23448,7 +23454,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
                         const ids = meriXue('zhou');
                         return `督脈、任脈。練「${GONG8[3].name}」與「${GONG8[7].name}」。
                             <div class="${meri('zhou') ? 'up' : 'dim'}" style="margin-top:4px">${meri('zhou') ? '✔' : '・'} 本事：${MERI.zhou.perk}<span class="small">（${MERI.zhou.why}）</span></div>
-                            ${zheng() >= 2 ? `<div class="small hint">護眼導引「甩手功」（${SHUAI.gain}）：${SHUAI.yao}</div>` : ''}${S.xue.includes('laogong') ? `<div class="small hint">護眼導引「搓手熨目」（${YUNMU.gain}）：${YUNMU.yao}</div>` : ''}${meri('zhou') ? `<div class="small hint">早上練功多了一式「抱月樁」：${BAOYUE.yao}</div>` : `<div class="small hint">通小周天要：${zhouProg()}。</div>`}
+                            ${zheng() >= 2 ? `<div class="small hint">護眼導引「甩手功」（${SHUAI.gain}）：${SHUAI.yao}</div>` : ''}${S.xue.includes('laogong') ? `<div class="small hint">護眼導引「搓手熨目」（${YUNMU.gain}）：${YUNMU.yao}</div>` : ''}${meri('zhou') ? `<div class="small hint">早上練功多了一式「抱月樁」：${BAOYUE.yao}</div>` : `<div class="small hint">這兩式單練不會通。通小周天要：${zhouProg()}。${zhouLack() ? '' : '條件都齊了，早上再練一次後瞧或七顛就通。'}</div>`}
                             <div class="chips">${ids.map(chip).join('')}</div>${oldNote(ids)}<div id="xw-card"></div>`;
                     }
                     const M = MERI[x.mk], g = gOf(x.mk), ids = meriXue(x.mk);
