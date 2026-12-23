@@ -818,10 +818,11 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
 /* 跳過鈕（2026-12-20 修）：後面的 .btn 規則把 position 蓋成 relative，跳過變成一整條橫在對話框上方；放回右上角 */
 .btn.skip { position: absolute; right: 14px; top: 12px; left: auto; width: auto; }
 /* 請教師父（2026-12-20）：按鈕第二行寫要問的是哪一步、花多少錢 */
-#mh { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.25; }
-#mh .mhc { font-size: 0.72em; color: var(--hint); }
-#mh:disabled .mhc { color: inherit; }
+.mhb { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.25; }
+.mhb .mhc { font-size: 0.72em; color: var(--hint); }
+.mhb:disabled .mhc { color: inherit; }
 .mhnote { margin: 0 0 8px; }
+.mhpair { display: flex; justify-content: flex-end; gap: 8px; flex: 1 0 100%; order: -1; }          /* 翻書與請教師兄兩顆自成一排，放在確定鈕上面 */
 /* 疫中分診清單（2026-12-20）：每列前面一顆「先看」 */
 .notes.triage li { margin: 3px 0; }
 .notes.triage .btn { padding: 1px 8px; margin-right: 6px; font-size: 0.9em; }
@@ -20334,12 +20335,21 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
     /* ================= 請教師父（2026-12-20 佑彥：花遊戲裡的錢請教師父，不用真錢） =================
        看診卡住時，花金錢請教。一位病人分三步，越後面越貴：該問什麼（四診、問診時）、病在哪裡（外感定證時）、是什麼證（定證時）。
        眼病沒有「病在哪裡」這一步。方子還是要自己開。業餘本來就處處有提點、序章跟診有師父手把手，這兩種不出現。
-       師父還在：習醫章當面請教（奉茶）；之後託人捎字條。溫疫之後（S.flags.masterAway）託人捎信去舊居，回來的是師父從前的手札。
-       買到的提示記在 V.mh（連同當時的證；變證之後證換了，要重新請教），醫案裡記一筆。S.flags.mhN 是一生請教的次數 */
-    const MH = { q: { cost: 3, name: '該問什麼' }, jing: { cost: 5, name: '病在哪裡' }, pat: { cost: 8, name: '是什麼證' } };
+       師父還在：習醫章當面請教（奉茶）；之後託人捎字條。溫疫之後（S.flags.masterAway）師父不能再問了，改成兩個選項（2026-12-23 佑彥定）：
+       翻書（耗心神 sp）：外感與雜病翻師父留下的手札，眼病翻《目經大成》，溫疫翻《溫疫論》；或請教師兄秦朗（花金錢 cost，立業章見過他才有）。
+       買到的提示記在 V.mh（連同當時的證；變證之後證換了，要重新請教），醫案裡記一筆。S.flags.mhN 是一生請教的次數，
+       S.flags.qinN 是請教師兄的次數。每一步是跟誰問的記在 V.mh.src（shm 師父、book 書、qin 師兄） */
+    const MH = { q: { cost: 3, sp: 2, name: '該問什麼' }, jing: { cost: 5, sp: 3, name: '病在哪裡' }, pat: { cost: 8, sp: 5, name: '是什麼證' } };
+    const mhGone = () => !!S.flags.masterAway || S.ch >= 4;          // 師父回舊居養病，或已經過世
+    /* 翻哪一部書。溫疫看的是「這位是不是疫中上門的」，不看證，按鈕才不會洩題 */
+    const mhBook = () => (V.kind === 'eye' ? 'eye' : (PLAGUE.wen.ids.includes(V.c.id) ? 'wen' : 'sh'));
+    const MH_BOOK = { sh: '師父的手札', eye: '《目經大成》', wen: '《溫疫論》' };
+    const mhSrcs = () => (!mhGone() ? ['shm'] : ['book'].concat(S.flags.qinMet ? ['qin'] : []));
+    const mhWho = (src) => (src === 'book' ? MH_BOOK[mhBook()] : (src === 'qin' ? '師兄' : '師父'));
     const mhOn = () => !!V && !V.tutor && !isAmateur();
     function mhGot() {
-        if (!V.mh || V.mh.pat !== V.c.pattern) V.mh = { pat: V.c.pattern, got: {}, spent: (V.mh && V.mh.spent) || 0 };
+        if (!V.mh || V.mh.pat !== V.c.pattern) V.mh = { pat: V.c.pattern, got: {}, src: {}, spent: (V.mh && V.mh.spent) || 0, sp: (V.mh && V.mh.sp) || 0 };
+        if (!V.mh.src) { V.mh.src = {}; V.mh.sp = 0; }          // 2026-12-23 以前的存檔
         return V.mh.got;
     }
     const mhHas = (k) => mhOn() && !!mhGot()[k];
@@ -20348,55 +20358,79 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         if (!mhOn()) return '';
         const g = mhGot();
         if (stage === 'ask') return g.q ? '' : 'q';
-        if (V.kind === 'sh' && !g.jing) return 'jing';
+        if (V.kind === 'sh' && !g.jing && !(mhGone() && mhBook() === 'wen')) return 'jing';          // 翻的就是《溫疫論》，不必再花一次問病在哪裡
         return g.pat ? '' : 'pat';
     }
     const endDot = (t) => (/[。！？]$/.test(t) ? t : t + '。');
-    function mhText(k) {
-        const pk = V.c.pattern;
+    function mhText(k, src) {
+        const pk = V.c.pattern, shm = src === 'shm';
         if (k === 'q') {
             const Q = V.kind === 'sh' ? SH.QUESTIONS : EY.QUESTIONS;
-            const names = (V.c.keyQ || []).map(id => (Q.find(q => q.id === id) || {}).q).filter(Boolean);
-            return names.length ? `這一位，要緊的是這幾問：${names.join('、')}。問到了，再往下想。` : '這一位，先把他最難受的地方問清楚，再往下想。';
+            const names = (V.c.keyQ || []).map(id => (Q.find(q => q.id === id) || {}).q).filter(Boolean).join('、');
+            if (!names) return shm ? '這一位，先把他最難受的地方問清楚，再往下想。' : '先把他最難受的地方問清楚，再往下想。';
+            return shm ? `這一位，要緊的是這幾問：${names}。問到了，再往下想。` : (src === 'qin' ? `先問這幾件：${names}。問清楚了，再來說證。` : `遇到這樣的病人，先問這幾件：${names}。`);
         }
         if (k === 'jing') {
-            if (isWen(pk)) return '這是溫疫，邪伏在膜原，不在六經。翻吳又可的書。';
+            if (isWen(pk)) return '這是溫疫，邪伏在膜原，不在六經。' + (shm ? '翻吳又可的書。' : '');
             if (isJg(pk)) return `這不是外感，是雜病。去翻《金匱》${pianShort(SH.PATTERNS[pk].pian)}那一篇。`;
             return `病在${jingOf(pk)}。`;
         }
-        const P0 = (V.kind === 'sh' ? SH.PATTERNS : EY.PATTERNS)[pk];
-        return V.kind === 'sh' ? `是${P0.name}。治法：${endDot(P0.law)}方子，你自己想。` : `是${P0.name}。${P0.alias ? endDot(P0.alias) : ''}怎麼處置，你自己想。`;
+        const P0 = (V.kind === 'sh' ? SH.PATTERNS : EY.PATTERNS)[pk], sh = V.kind === 'sh';
+        const core = sh ? `是${P0.name}。治法：${endDot(P0.law)}` : `是${P0.name}。${P0.alias ? endDot(P0.alias) : ''}`;
+        return core + (shm ? (sh ? '方子，你自己想。' : '怎麼處置，你自己想。') : (src === 'qin' ? (sh ? '方子你自己開，我不替你開。' : '怎麼處置，你自己拿主意。') : ''));
     }
-    function mhLines(t) {
-        if (S.flags.masterAway) return [narr('我託人捎信去師父的舊居。回來的不是回信，是師父從前的一頁手札，上頭寫著：'), narr('「' + t + '」')];
+    function mhLines(t, src, k) {
+        if (src === 'book') {
+            const b = mhBook();
+            if (b === 'eye') return [narr('我翻開《目經大成》，翻到和他相像的那一頁。燈影裡，黃庭鏡抬起頭來。'), { who: EYM, text: t }];
+            if (b === 'wen') return [narr('我翻開《溫疫論》，紙頁翻得飛快。吳又可的聲音，像在耳邊。'), { who: WYK, text: t }];
+            return [narr(S.ch >= 4 ? '師父不在了，他的字還在。我翻開那幾冊手札，找到相像的一頁，上頭寫著：' : '我翻開師父留下的手札，找到相像的一頁，上頭寫著：'), narr('「' + t + '」')];
+        }
+        if (src === 'qin') {
+            const cold = S.ch >= 4 && !S.flags.qinPeace;          // 墳前沒有和解：他不見我，還是把話寫了
+            const lead = narr(cold ? '我託跑腿的帶了茶錢，去城北濟川堂。師兄沒有露面，只讓夥計遞出一張字條：' : '我託跑腿的帶了茶錢，去城北濟川堂問師兄。跑腿的回來，帶了他的話：');
+            const own = V.kind === 'eye' ? '眼睛的病我不在行，替你問了一位專看眼的同行。' : (mhBook() === 'wen' ? '這病我也摸了好些日子，才摸出一點門道。' : (k === 'pat' ? '這種病我看錯過，所以記得。' : ''));
+            return [lead, { who: QIN, text: own + t }];
+        }
         if (S.ch === 0) return [narr('我沏了一壺好茶，端到師父面前，請他指點。'), { who: SHM, text: t }];
         return [narr('我託跑腿的捎了張字條給師父。跑腿的回來，帶了師父一句話：'), { who: SHM, text: t }];
     }
+    /* 師父還在：一顆「請教師父」。師父不在之後：翻書（心神）與請教師兄（金錢）兩顆，同一步只要問一邊 */
     function mhBtn(stage) {
         const k = mhTier(stage);
         if (!k) return '';
-        const c = MH[k].cost, poor = S.money < c;
-        return `<button class="btn" id="mh" ${poor ? 'disabled' : ''} title="${poor ? '錢不夠' : MH[k].name}">請教師父<small class="mhc">${MH[k].name}　金錢 −${c}</small></button>`;
+        const btns = mhSrcs().map(src => {
+            const book = src === 'book', poor = book ? S.spirit <= MH[k].sp : S.money < MH[k].cost;
+            return `<button class="btn mhb" data-mh="${src}" ${poor ? 'disabled' : ''} title="${poor ? (book ? '心神不夠' : '錢不夠') : MH[k].name}">${book ? '翻' : '請教'}${mhWho(src)}<small class="mhc">${MH[k].name}　${book ? `心神 −${MH[k].sp}` : `金錢 −${MH[k].cost}`}</small></button>`;
+        });
+        return btns.length > 1 ? `<span class="mhpair">${btns.join('')}</span>` : btns.join('');
     }
     function mhBind(stage, redraw) {
-        const b = $('#mh');
-        if (!b) return;
-        b.onclick = () => {
-            const k = mhTier(stage);
-            if (!k || S.money < MH[k].cost) return;
-            S.money -= MH[k].cost; mhGot()[k] = mhText(k); V.mh.spent += MH[k].cost;
+        $$('#panel [data-mh]').forEach(b => b.onclick = () => {
+            const k = mhTier(stage), src = b.dataset.mh;
+            if (!k || (src === 'book' ? S.spirit <= MH[k].sp : S.money < MH[k].cost)) return;
+            mhGot()[k] = mhText(k, src); V.mh.src[k] = src;
+            if (src === 'book') { addSpirit(-MH[k].sp); V.mh.sp += MH[k].sp; }
+            else { S.money -= MH[k].cost; V.mh.spent += MH[k].cost; }
             S.flags.mhN = (S.flags.mhN || 0) + 1;
+            if (src === 'qin') S.flags.qinN = (S.flags.qinN || 0) + 1;
             hud(); redraw();
-            speak(mhLines(V.mh.got[k]));
-        };
+            speak(mhLines(V.mh.got[k], src, k));
+        });
     }
+    /* 這一案跟誰問過什麼：[[來源, [步驟…]], …] */
+    const mhBySrc = () => ['shm', 'book', 'qin'].map(src => [src, ['q', 'jing', 'pat'].filter(k => V.mh.got[k] && ((V.mh.src || {})[k] || 'shm') === src)]).filter(x => x[1].length);
     /* 已經請教到的話，留在問診與定證的畫面上，免得對話一翻就忘了 */
     function mhNote() {
         if (!mhOn() || !V.mh) return '';
-        const g = mhGot(), ks = ['q', 'jing', 'pat'].filter(k => g[k]);
-        return ks.length ? `<div class="note small mhnote"><b class="hint">師父的話</b><br>${ks.map(k => g[k]).join('<br>')}</div>` : '';
+        mhGot();
+        return mhBySrc().map(([src, ks]) => `<div class="note small mhnote"><b class="hint">${src === 'book' ? mhWho(src) : mhWho(src) + '的話'}</b><br>${ks.map(k => V.mh.got[k]).join('<br>')}</div>`).join('');
     }
-    const mhRow = () => (V.mh && V.mh.spent ? `<tr><td>請教</td><td>這一案請教過師父：${['q', 'jing', 'pat'].filter(k => V.mh.got[k]).map(k => MH[k].name).join('、') || '證變了之後沒有再問'}（金錢 −${V.mh.spent}）</td></tr>` : '');
+    const mhRow = () => {
+        if (!V.mh || !(V.mh.spent || V.mh.sp)) return '';
+        const said = mhBySrc().map(([src, ks]) => `${src === 'book' ? '翻過' : '請教過'}${mhWho(src)}：${ks.map(k => MH[k].name).join('、')}`).join('；') || '證變了之後沒有再問';
+        return `<tr><td>請教</td><td>這一案${said}（${[V.mh.spent ? `金錢 −${V.mh.spent}` : '', V.mh.sp ? `心神 −${V.mh.sp}` : ''].filter(Boolean).join('、')}）</td></tr>`;
+    };
 
     /* ================= 畫面更新 ================= */
     /* 左上的地點：白天醫館、上街、夜醫館的圖開著時，寫那個地方（2026-11-22） */
@@ -20765,7 +20799,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
        假藥 D1 原本是黃耆，佑彥要求換一味藥，改成人參摻商陸根（辨別句待審） */
     const QIN = '秦朗', HUOJI = '夥計';
     /* 和師兄的情分：借藥、沒說破、登門請教，兩件以上就在師父墳前和解 */
-    const qinGood = () => ['qinLend', 'qinQuiet', 'qinAsk'].filter(k => S.flags[k]).length;
+    const qinGood = () => ['qinLend', 'qinQuiet'].filter(k => S.flags[k]).length + (S.flags.qinAsk || (S.flags.qinN || 0) >= 3 ? 1 : 0);          // 2026-12-23：看診時請教師兄滿三次，也算「登門請教」那一件
     /* 有選項的劇情：先演 pre，再出八角鈕，選了演那一項的 after */
     function pChoice(big, sub, pre, q, opts, done, bg) {
         const ask = () => {
@@ -22897,6 +22931,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
                 { who: WYK, text: '不是他錯了。這病，本來就不在你們讀的那一部書裡。' },
                 { who: WYK, text: '邪從口鼻進來，不在經絡，也不在臟腑，伏在膜原。汗不得，下也不得。要開達它。' },
                 narr('第二天，村裡的人把師父抬回他的舊居養病。他叫人捎話給我：別管我，先顧病人。'),
+                narr('他隨身的那幾冊手札，留在我的桌上。上頭壓著一張字條：用得著就翻。'),
                 narr('醫館門口，又排起了長隊。')];
         },
         day: {
@@ -24295,7 +24330,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         else if (firstRight && last.r === 'cured' && V.results.length === 1) comment = keyAsked >= 2 ? '問得準，辨得清，方子自然就對了。' : '這次對了，但關鍵的幾問沒有問到。是辨出來的，還是碰上的，自己心裡要明白。';
         else if (last.r === 'cured') comment = '第一次錯了不要緊，要緊的是肯回頭檢視自己的判斷。病人給了第二次機會，這份信任要記得。';
         else comment = '這一案沒有治好。把它原原本本記下來，不要替自己開脫，也不要苛責自己。';
-        if (V.mh && V.mh.got.pat && firstRight && last.r === 'cured') comment = '這一帖，是請教過師父才開對的。肯開口問，不丟人；下一回，先自己想一遍再問。';
+        if (V.mh && V.mh.got.pat && firstRight && last.r === 'cured') comment = ((V.mh.src || {}).pat === 'book' ? `這一帖，是翻過${mhWho('book')}才開對的。肯回頭翻書，不丟人；下一回，先自己想一遍再翻。` : `這一帖，是請教過${mhWho((V.mh.src || {}).pat)}才開對的。肯開口問，不丟人；下一回，先自己想一遍再問。`);
         closeCase(V.referred ? '轉介' : R_NAME[last.r]);
         panel(`<h3>醫案　${c.name}</h3>
             <table class="rec small">
