@@ -816,6 +816,29 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
 #m-right .chips .btn.old, .xue-chips .btn.old { opacity: 0.55; }
 .xue-chips .btn small { font-size: 0.75em; margin-left: 2px; }
 /* 跳過鈕（2026-12-20 修）：後面的 .btn 規則把 position 蓋成 relative，跳過變成一整條橫在對話框上方；放回右上角 */
+/* 結局五幕（2026-12-23 佑彥選甲）：上半留給插圖，文字收在下面的視窗，一句一句浮出來 */
+.stage.fin::before { background: linear-gradient(180deg, rgba(6, 10, 34, 0.08) 30%, rgba(6, 10, 34, 0.5)); }
+.stage.fin .top, .stage.fin .dlg { display: none; }
+.stage.fin .ui .skip { display: block; }
+.stage.fin.end .ui .skip { display: none; }
+.stage.fin #panel-win { flex: 0 1 auto; margin: auto auto 0; width: min(680px, 100%); max-height: 74%; background: linear-gradient(180deg, rgba(20, 30, 92, 0.86), rgba(8, 14, 48, 0.94)); }
+.fin-dots { letter-spacing: 0.3em; color: var(--gold); }
+.fin-l { animation: finl 0.9s ease both; animation-delay: calc(var(--i) * 0.75s); margin: 5px 0; }
+.fin-now .fin-l { animation: none; }
+@keyframes finl { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.fin-ten { display: flex; justify-content: center; gap: 6px; margin: 8px 0 4px; }
+.fin-ten svg { width: min(2.3em, 8.4%); height: auto; }
+.fin-ten .f { fill: #f2c9c4; } .fin-ten .c { fill: #e8c56a; }
+.fin-ten .no .f { fill: #59607c; } .fin-ten .no .c { fill: #3c4260; }
+.fin-care { display: flex; justify-content: center; gap: 12px; margin: 6px 0 8px; }
+.fin-care > div { width: 6.6em; text-align: center; font-size: 0.92em; line-height: 1.4; }
+.fin-care .wp { display: block; width: 100%; cursor: default; margin-bottom: 3px; }
+.fin-q { text-align: center; font-size: 1.22em; line-height: 1.8; color: var(--name); font-weight: 700; margin: 12px 0 6px; }
+.fin-c { text-align: center; }
+.fin-q, .fin-c { text-wrap: balance; }
+.fin-foot { justify-content: space-between !important; }
+@media (max-width: 640px) { .fin-foot .btn { padding-left: 14px; padding-right: 14px; } .fin-foot .btn:not(.go) { padding-left: 24px; } }
+@media (prefers-reduced-motion: reduce) { .fin-l { animation: none; } }
 .btn.skip { position: absolute; right: 14px; top: 12px; left: auto; width: auto; }
 /* 請教師父（2026-12-20）：按鈕第二行寫要問的是哪一步、花多少錢 */
 .mhb { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.25; }
@@ -23242,46 +23265,85 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         lines.push({ who: '我', text: '方子開出去，結果不全在你手上。你能做的是看清楚，記下來，等他回來。' });
         story('', '', lines, () => finale(list, picks), 'bg-e-heir.webp');      // 燈下來者
     }
+    /* 看好幾成（2026-12-23 佑彥問能不能放治癒比例）：不寫成報表的百分比，借《周禮．天官．醫師》考核醫者的說法。
+       轉介的、走在意外裡的不算在內；好轉不算看好，另外提。病人太少（不到五位）就不算成數 */
+    const CHENG = (r) => { const n = Math.floor(r * 100 + 1e-9), t = Math.floor(n / 10), o = n % 10; return n >= 100 ? '十成' : (n < 1 ? '不到一成' : `${t ? CN[t] + '成' : '不到一成'}${t && o ? CN[o] : ''}`); };
+    const FLOWER = (on) => `<svg viewBox="0 0 40 40" class="${on ? '' : 'no'}" aria-hidden="true">${[0, 72, 144, 216, 288].map(d => `<circle class="f" cx="20" cy="10.5" r="8" transform="rotate(${d} 20 20)"/>`).join('')}<circle class="c" cx="20" cy="20" r="4.5"/></svg>`;
+    function tenOf(list) {
+        const base = list.filter(p => p.outcome !== '轉介' && !p.wuchang), ok = base.filter(p => GOOD3.includes(p.outcome)).length, n = base.length;
+        if (n < 5) return null;
+        let t = Math.round(ok / n * 10);
+        if (t === 10 && ok < n) t = 9;             // 有一位沒看好，就不能說十全
+        if (t === 0 && ok) t = 1;
+        return { n, ok, t, out: list.length - n };
+    }
+    /* 全書完（2026-12-23 佑彥選甲）：原本七種內容擠在一頁，改成五幕，點一下換一幕：看過的人、忘不了的人、走過的路、身與心、全書完。
+       右上角「跳過」直接到最後一幕；可以回上一幕（看過的那幕不再重播浮現）。成就在進場時就結算好，中途離開也不會漏 */
     function finale(list, picks) {
         const n = list.length, ok = list.filter(p => GOOD3.includes(p.outcome)).length;
+        const betterN = list.filter(p => p.outcome === '好轉').length;
         const lostN = list.filter(p => p.status === 'lost').length;
         const refN = list.filter(p => p.outcome === '轉介' || (p.referred && p.status === 'closed')).length;
+        const diedN = list.filter(p => p.malDied).length, wuN = list.filter(p => p.wuchang).length;
         const promise = list.some(p => p.promise);
         const poor = !!S.flags.poverty;
         const meta = settleMeta(list, poor);          // 這一輪的成就，寫進札記
         const r = n ? ok / n : 0;
         const mal = S.flags.mal || 0;
         const quack = !poor && mal >= MAL_QUACK && r < 0.5;  // 庸醫（2026-11-18）：誤治六次以上，又看好不到一半
-        /* 最後一頁的插圖：貧病交加；常把自己耗到見底是燃盡而逝；看好過半、身心也顧得住是天年圓滿；其餘是著書傳世 */
-        setBg(poor || quack ? 'bg-e-poor.webp' : (S.over >= 3 ? 'bg-e-burnout.webp' : (r >= 0.5 ? 'bg-e-good.webp' : 'bg-e-book.webp')));
-        const parts = [];
-        parts.push(r >= 0.8 ? `這一生記在簿子上的有 ${n} 位病人，看好了 ${ok} 位。` : (r >= 0.5 ? `這一生記在簿子上的有 ${n} 位病人，看好了 ${ok} 位，一半多一些。` : `這一生記在簿子上的有 ${n} 位病人，看好的只有 ${ok} 位。`));
-        if (refN) parts.push(`有 ${refN} 位，我交給了別的大夫。`);
-        if (lostN) parts.push(`有 ${lostN} 位再也沒有回來，那幾頁病歷只寫到一半。`);
-        const diedN = list.filter(p => p.malDied).length;
-        const wuN = list.filter(p => p.wuchang).length;
-        if (wuN) parts.push(wuN > 1 ? `有 ${wuN} 位，病好了，卻沒能走到老。` : '有一位，病好了，卻沒能走到老。醫得了病，醫不了命。');
-        if (diedN) parts.push(diedN > 1 ? `有 ${diedN} 位，是在我手上走的。` : '有一位，是在我手上走的。那一頁病歷，我到老都記得。');
-        if (promise) parts.push('我曾經答應過一件自己做不到的事。');
-        const cared = caredMost(list, picks);
-        if (cared.length) parts.push(`這一生，我最常想起的是${cared.map(p => p.c.name).join('、')}。`);
-        const friend = S.flags.friend || '那位故人';
-        if (S.flags.letter) parts.push(`${friend}走之前，託人帶來一句話：多謝大夫說了實話。`);
-        if (S.flags.farewell) parts.push(`${friend}，我陪他走到了最後。`);
-        if (S.flags.guilt) parts.push(`${friend}，我始終覺得是自己沒有救回來。`);
-        if (S.flags.friend === '老陳' && S.dil.includes('terminal')) parts.push('他是我的第一位病人，也是最後一位。');
-        if (S.flags.court) parts.push(S.flags.redeemed ? '我上過一次公堂。那天答不出來的問題，後來我都想清楚了。' : '我上過一次公堂。那天答不出來的問題，到老都還答不出來。');
-        if (S.flags.handover) parts.push('眼睛花了之後，看不清的地方，我交給了後輩。');
-        if (S.app.done) parts.push('我帶出了一個徒弟，小滿。他如今也有自己的病歷簿了。');
-        else if (S.app.left) parts.push('小滿去了外地的藥行。他擦過的那幾格抽屜，我一直沒讓人動。');          // 人物線 X5
-        else if (S.app.on && !poor) parts.push('小滿還沒出師，診間就交到了他手上。往後的路，他得自己走。');
-        if (S.ch >= 1) parts.push(poor ? '師父給的那本簿子，還沒有寫滿。' : '師父給的那本空簿子，我寫滿了。');
-        parts.push(poor ? '我付不出診間的開銷，把門板上好了。書沒有寫成，病歷簿我還留著。'
-            : (quack ? `街上的人提起我，說的是那個庸醫。這一生我誤治了 ${mal} 位病人，他們說得不全錯。` : '沒有哪一個醫者是十全的。治好的和沒治好的，我都留在書裡。'));
-        /* 身心的回顧與留給自己的一問（沿用第一代的結局回顧） */
+        const L = (t, cls) => ({ t, cls });
+        /* 一、看過的人 */
+        const s1 = [L(`這一生記在簿子上的有 ${n} 位病人，看好了 ${ok} 位${betterN ? `，另有 ${betterN} 位好轉` : ''}。`)];
+        const ten = tenOf(list);
+        if (ten) {
+            s1.push(L(`<div class="fin-ten" role="img" aria-label="十位裡看好約${CN[ten.t]}位">${Array.from({ length: 10 }, (_, i) => FLOWER(i < ten.t)).join('')}</div>
+                <div class="fin-c small hint">十位裡，${ten.t ? `看好了${ten.t === 10 ? "十" : "約" + CN[ten.t]}位（${CHENG(ten.ok / ten.n)}）` : "一位也沒有看好"}${ten.out ? '。轉介的、走在意外裡的，不算在內' : ''}</div>`));
+            s1.push(L('《周禮》考核醫者：「十全為上，十失一次之，十失二次之，十失三次之，十失四為下。」', 'quote small'));
+            s1.push(L(ten.t === 10 ? '我竟然是十全。夜裡想起來，總覺得有幾位是遇得巧。'
+                : (ten.t >= 6 ? `照這樣算，我是十失${CN[10 - ten.t]}。失的那幾位，我比治好的記得更清楚。` : '我失的比四還多，書上沒有再往下寫。作注的人只說，失到一半，有些是病自己好的。')));
+        }
+        if (refN) s1.push(L(`有 ${refN} 位，我交給了別的大夫。`));
+        if (lostN) s1.push(L(`有 ${lostN} 位再也沒有回來，那幾頁病歷只寫到一半。`));
+        /* 二、忘不了的人。後記已經講過他們的「後來」，這裡只放立繪與名字；貧病交加沒有後記，才把那幾句放在這裡 */
+        const cared = caredMost(list, picks), friend = S.flags.friend || '那位故人', s2 = [];
+        if (cared.length) {
+            s2.push(L(`<div class="fin-care">${cared.map(p => { const good = p.status === 'closed' && GOOD4.includes(p.outcome);
+                return `<div><span class="wp${good ? '' : ' ink'}"><img src="${good && p.c.face && !p.c.life ? faceUrl(p.c, 'w') : faceOf(p)}" alt=""></span><b class="name">${p.c.name}</b></div>`; }).join('')}</div>`));
+            s2.push(L('這一生，我最常想起的是他們。', 'fin-c'));
+            if (poor) cared.forEach((p, i) => s2.push(L(laterOf(p, i))));
+        }
+        if (S.flags.letter) s2.push(L(`${friend}走之前，託人帶來一句話：多謝大夫說了實話。`));
+        if (S.flags.farewell) s2.push(L(`${friend}，我陪他走到了最後。`));
+        if (S.flags.guilt) s2.push(L(`${friend}，我始終覺得是自己沒有救回來。`));
+        if (S.flags.friend === '老陳' && S.dil.includes('terminal')) s2.push(L('他是我的第一位病人，也是最後一位。'));
+        const told = (k) => poor && list.filter(p => p[k]).every(p => cared.includes(p));          // 上面已經一位一位說過，就不再重複
+        if (wuN && !told('wuchang')) s2.push(L(wuN > 1 ? `有 ${wuN} 位，病好了，卻沒能走到老。` : '有一位，病好了，卻沒能走到老。醫得了病，醫不了命。'));
+        if (diedN && !told('malDied')) s2.push(L(diedN > 1 ? `有 ${diedN} 位，是在我手上走的。` : '有一位，是在我手上走的。那一頁病歷，我到老都記得。'));
+        /* 三、走過的路 */
+        const s3 = [];
+        if (S.ch >= 1) s3.push(L(poor ? '師父給的那本簿子，還沒有寫滿。' : '師父給的那本空簿子，我寫滿了。'));
+        if (promise) s3.push(L('我曾經答應過一件自己做不到的事。'));
+        if (S.flags.court) s3.push(L(S.flags.redeemed ? '我上過一次公堂。那天答不出來的問題，後來我都想清楚了。' : '我上過一次公堂。那天答不出來的問題，到老都還答不出來。'));
+        if (S.flags.handover) s3.push(L('眼睛花了之後，看不清的地方，我交給了後輩。'));
+        if (S.app.done) { if (poor) s3.push(L('我帶出了一個徒弟，小滿。他如今也有自己的病歷簿了。')); }          // 走到著書的，後記已經說過小滿
+        else if (S.app.left) s3.push(L('小滿去了外地的藥行。他擦過的那幾格抽屜，我一直沒讓人動。'));          // 人物線 X5
+        else if (S.app.on && !poor) s3.push(L('小滿還沒出師，診間就交到了他手上。往後的路，他得自己走。'));
+        if (picks.length) s3.push(L(`卷首：${picks.map(id => `${P[id].c.name}案（${truthOf(P[id])}，${P[id].outcome}）`).join('；')}`, 'quote small'));
+        /* 一生的抉擇：採藥、渡口這些日常不算，先挑頭、中、尾三件，其餘點開才看 */
+        const big = S.dilLog.filter(x => !/^(採藥|渡口|義莊|街坊情|出診|無常)/.test(x));
+        const top3 = big.length > 3 ? [big[0], big[Math.floor(big.length / 2)], big[big.length - 1]] : big;
+        const dilLine = (all) => `<b class="hint">一生的抉擇</b>　${(all ? S.dilLog : top3).join('、')}${!all && S.dilLog.length > top3.length ? ` <button class="btn" id="fin-all">看全部 ${S.dilLog.length} 件</button>` : ''}`;
+        if (S.dilLog.length) s3.push(L(`<span id="fin-dil">${dilLine(false)}</span>`, 'small'));
+        /* 四、身與心（沿用第一代的結局回顧），接這一輪的成就 */
         const names = S.epi.map(id => EPI.find(e => e.id === id).name);
-        const mirror = [`身心相濟的日子有 <b>${S.jiji}</b> 天，把精力用到見底 <b>${S.over}</b> 次${mal ? `，誤治 <b>${mal}</b> 次` : ''}。`,
-                        `修為到了「${tierOf()}」${names.length ? '，領悟了' + names.join('、') : '，還沒有領悟任何心法'}。`];
+        const s4 = [L(`身心相濟的日子有 <b>${S.jiji}</b> 天，把精力用到見底 <b>${S.over}</b> 次${mal ? `，誤治 <b>${mal}</b> 次` : ''}。`),
+            L(`修為到了「${tierOf()}」${names.length ? '，領悟了' + names.join('、') : '，還沒有領悟任何心法'}。`),
+            L(`醫術 ${S.skill}　修為 ${S.peace}　聲望 ${S.fame}　金錢 ${S.money}`, 'small hint'),
+            L(`<b class="hint">這一輪的成就</b>　${meta.earned.length ? meta.earned.map(id => { const a = ACH.find(z => z.id === id);
+                return `<span class="tag${meta.fresh.includes(id) ? ' back' : ' done'}" title="${a.desc}">${a.name}${meta.fresh.includes(id) ? '　新' : ''}</span>`; }).join(' ') : '<span class="dim">沒有</span>'}
+                <div class="dim" style="margin-top:4px">成就與看過的病人都記在標題畫面的「杏林札記」。</div>`, 'small'),
+            L('病例會陸續增加，每一輪遇到的病人會不同。結局裡的胚胎對應定位法只是概略，出自《眼癒力》第一章；定位僅供參考，不能取代辨證。', 'note small')];
+        /* 五、全書完：一句結語、一個問題 */
         let q = '這一生裡，哪一個選擇最像現實中的我？';
         if (quack) q = '現實裡，我有沒有一再犯同一個錯，卻沒有停下來看一看？';
         else if (S.over >= 3) q = '現實裡，我上一次明知該停卻仍硬撐，是什麼時候？';
@@ -23289,19 +23351,31 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         else if (promise) q = '現實裡，我答應過哪一件其實做不到的事？';
         else if (refN === 0 && n >= 8) q = '現實裡，有哪一件事是我其實做不到，卻說不出口的？';
         else if (S.jiji >= 10) q = '是什麼讓我在這一生裡照顧得好自己？現實中少了哪一樣？';
+        const s5 = [L(poor ? '我付不出診間的開銷，把門板上好了。書沒有寫成，病歷簿我還留著。'
+                : (quack ? `街上的人提起我，說的是那個庸醫。這一生我誤治了 ${mal} 位病人，他們說得不全錯。` : '沒有哪一個醫者是十全的。治好的和沒治好的，我都留在書裡。'), 'fin-c'),
+            L(`<div class="small hint" style="font-weight:500">留給自己的一問</div>${q}`, 'fin-q')];
+        /* 最後一幕的插圖：貧病交加；常把自己耗到見底是燃盡而逝；看好過半、身心也顧得住是天年圓滿；其餘是著書傳世 */
+        const endBg = poor || quack ? 'bg-e-poor.webp' : (S.over >= 3 ? 'bg-e-burnout.webp' : (r >= 0.5 ? 'bg-e-good.webp' : 'bg-e-book.webp'));
+        const scenes = [{ h: '看過的人', bg: 'bg-t-bench.webp', ls: s1 }, { h: '忘不了的人', bg: 'bg-o-lamp.webp', ls: s2 },
+            { h: '走過的路', bg: 'bg-t-sign.webp', ls: s3 }, { h: '身與心', bg: 'bg-t-tree.webp', ls: s4 },
+            { h: poor ? '貧病交加' : (quack ? '庸醫' : '全書完'), bg: endBg, ls: s5 }].filter(x => x.ls.length);
+        const last = scenes.length - 1, seen = {};
+        const go = (i) => {
+            const x = scenes[i], end = i === last;
+            setBg(x.bg);
+            clearInterval(typing); typing = null; queue = []; after = end ? null : () => go(last);          // 「跳過」走 after
+            $('#stage').classList.add('fin'); $('#stage').classList.toggle('end', end);
+            panel(`<h3>${x.h} <span class="fin-dots" aria-label="第 ${i + 1} 幕，共 ${scenes.length} 幕">${scenes.map((_, k) => (k === i ? '●' : '○')).join('')}</span></h3>
+                <div id="fin-body" class="${seen[i] ? 'fin-now' : ''}">${x.ls.map((l, k) => `<div class="fin-l ${l.cls || ''}" style="--i:${k}">${l.t}</div>`).join('')}</div>
+                <div class="foot fin-foot">${i ? '<button class="btn" id="fin-back">上一幕</button>' : '<span></span>'}<button class="btn go px" id="${end ? 'home' : 'next'}">${end ? '回到標題' : '下一幕'}</button></div>`);
+            seen[i] = true;
+            $('#fin-body').onclick = () => $('#fin-body').classList.add('fin-now');          // 等不及的人點一下，整幕一次出來
+            if ($('#fin-back')) $('#fin-back').onclick = () => go(i - 1);
+            if ($('#fin-all')) $('#fin-all').onclick = () => { $('#fin-dil').innerHTML = dilLine(true); };
+            if (end) $('#home').onclick = showTitle; else $('#next').onclick = () => go(i + 1);
+        };
         hud();
-        panel(`<h3>${poor ? "貧病交加" : (quack ? "庸醫" : "全書完")} <span>醫術 ${S.skill}　修為 ${S.peace}（${tierOf()}）　聲望 ${S.fame}　金錢 ${S.money}</span></h3>
-            <div>${parts.join('<br>')}</div>
-            ${picks.length ? `<div class="quote small" style="margin-top:10px">卷首：${picks.map(id => `${P[id].c.name}案（${truthOf(P[id])}，${P[id].outcome}）`).join('；')}</div>` : ''}
-            ${S.dilLog.length ? `<div class="small hint" style="margin-top:8px">一生的抉擇：${S.dilLog.join('、')}</div>` : ''}
-            <div class="quote small" style="margin-top:10px">${mirror.join('<br>')}<div class="name" style="margin-top:6px;font-weight:700">留給自己的一問：${q}</div></div>
-            <div class="small" style="margin-top:10px"><b class="hint">這一輪的成就</b>　${meta.earned.length ? meta.earned.map(id => { const a = ACH.find(z => z.id === id);
-                return `<span class="tag${meta.fresh.includes(id) ? ' back' : ' done'}" title="${a.desc}">${a.name}${meta.fresh.includes(id) ? '　新' : ''}</span>`; }).join(' ') : '<span class="dim">沒有</span>'}
-                <div class="dim" style="margin-top:4px">成就與看過的病人都記在標題畫面的「杏林札記」。</div></div>
-            <div class="note small">病例會陸續增加，每一輪遇到的病人會不同。結局裡的胚胎對應定位法只是概略，出自《眼癒力》第一章；定位僅供參考，不能取代辨證。</div>
-            <div class="foot"><button class="btn go px" id="home">回到標題</button></div>`);
-        speak(narr(poor ? '（這一生，停在這裡）' : (quack ? '（這一生，留下的是一個名聲）' : '（全書完）')));
-        $('#home').onclick = showTitle;
+        go(0);
     }
 
     /* ================= 病歷簿 ================= */
@@ -24673,7 +24747,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
         ['#ui', '#book', '#veil', '#t-new', '#t-notes', '#t-saves', '#t-clear', '#t-move'].forEach(s => $(s).classList.add('hidden'));
         const mm = loadMeta();
         $('#t-notes-info').textContent = mm.runs ? `行醫 ${mm.runs} 輪　成就 ${mm.ach.length}/${ACH.length}` : '還是空白的';
-        $('#ui').classList.remove('story');
+        $('#ui').classList.remove('story'); $('#stage').classList.remove('fin', 'end');
         $('#t-main').classList.remove('hidden'); $('#title').classList.remove('hidden');
         const d = readSave(), slots = [1, 2, 3].filter(n => readSave(slotGet(n))).length;
         $('#t-load').disabled = !d && !slots;
@@ -24882,7 +24956,7 @@ body.crt .stage::after { content: ''; position: absolute; inset: 0; z-index: 90;
     }, 1200);
 
     /* 供測試用：只在本機（127.0.0.1）或網址加 ?test=1 時打開（2026-11-26 正式上架準備） */
-    if (/[?&]test=1/.test(location.search) || location.hostname === '127.0.0.1') window.__clinic = { JF, HUORAN, PLAGUE, loadMeta, saveMeta, ACH, S, P, livingCost, payOf, get V() { return V; }, BIAN, BIAN_Q2, BIAN_AFTER, BIAN_ROUTE, bianKOf, NB, nbHelp, nbFriend, OUT, FERRY, duPeople, outFare, duVisit, houseCall, outMap, nameFace, speak, story, outPick, herbQ, herbQNow, pickedNow, famOf, jingOf, isJg, FATAL, caredMost, laterOf, stageChain, SH, EY, classify, saveGame, loadGame, readSave, showTitle, setMuted, DILEMMAS, dilemma, dispute,
+    if (/[?&]test=1/.test(location.search) || location.hostname === '127.0.0.1') window.__clinic = { JF, HUORAN, PLAGUE, loadMeta, saveMeta, ACH, S, P, livingCost, payOf, get V() { return V; }, BIAN, BIAN_Q2, BIAN_AFTER, BIAN_ROUTE, bianKOf, NB, nbHelp, nbFriend, OUT, FERRY, duPeople, outFare, duVisit, houseCall, outMap, nameFace, speak, story, outPick, herbQ, herbQNow, pickedNow, famOf, jingOf, isJg, FATAL, caredMost, laterOf, tenOf, finale, stageChain, SH, EY, classify, saveGame, loadGame, readSave, showTitle, setMuted, DILEMMAS, dilemma, dispute,
                         get track() { return wantTrack; }, get muted() { return muted; } };
 })();
 </script>
